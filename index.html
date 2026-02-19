@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOCAL LAB — 보컬 분석기</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#070a10; --card:#0c1018; --card2:#10151f; --border:#181e2e; --border2:#232d42;
+  --c1:#dde4f0; --c2:#5b7fff; --muted:#3d4a66; --muted2:#252e45;
+  --green:#3ddc84; --red:#ff4f6e; --yellow:#ffc94d; --purple:#b57bff; --cyan:#3dd9d9; --orange:#ff8c42;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--c1);font-family:'Noto Sans KR',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(91,127,255,.07),transparent);pointer-events:none;z-index:0;}
+
+.wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:44px 22px 100px;}
+
+/* HEADER */
+.hdr{text-align:center;margin-bottom:56px;}
+.hdr-tag{display:inline-flex;align-items:center;gap:8px;font-size:10px;letter-spacing:5px;text-transform:uppercase;color:var(--muted);margin-bottom:18px;}
+.hdr-tag::before,.hdr-tag::after{content:'';width:28px;height:1px;background:var(--border2);}
+h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(58px,11vw,96px);letter-spacing:5px;line-height:.95;color:var(--c1);}
+h1 em{color:var(--c2);font-style:normal;}
+.hdr-sub{margin-top:14px;font-size:13px;color:var(--muted);font-weight:300;letter-spacing:.5px;}
+
+/* TABS */
+.tabs{display:flex;border:1px solid var(--border);margin-bottom:28px;}
+.tab{flex:1;padding:13px 8px;text-align:center;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:all .2s;border:none;background:transparent;font-family:'Noto Sans KR',sans-serif;position:relative;}
+.tab.on{color:var(--c1);background:var(--card2);}
+.tab.on::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--c2);}
+.tab:hover:not(.on){color:var(--c2);}
+.panel{display:none;}.panel.on{display:block;}
+
+/* UPLOAD */
+.up-zone{border:1px dashed var(--border2);background:var(--card);padding:52px 36px;text-align:center;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.up-zone:hover,.up-zone.drag{border-color:var(--c2);background:var(--card2);}
+.sw{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:42px;margin:0 auto 18px;}
+.wb{width:3px;border-radius:2px;background:var(--muted2);animation:swv 1.3s ease-in-out infinite;}
+.wb:nth-child(1){height:20%;animation-delay:.00s}.wb:nth-child(2){height:40%;animation-delay:.07s}.wb:nth-child(3){height:65%;animation-delay:.14s}.wb:nth-child(4){height:90%;animation-delay:.21s}.wb:nth-child(5){height:100%;animation-delay:.28s}.wb:nth-child(6){height:78%;animation-delay:.35s}.wb:nth-child(7){height:52%;animation-delay:.42s}.wb:nth-child(8){height:35%;animation-delay:.49s}.wb:nth-child(9){height:58%;animation-delay:.56s}.wb:nth-child(10){height:82%;animation-delay:.63s}.wb:nth-child(11){height:95%;animation-delay:.70s}.wb:nth-child(12){height:68%;animation-delay:.77s}.wb:nth-child(13){height:42%;animation-delay:.84s}.wb:nth-child(14){height:22%;animation-delay:.91s}
+@keyframes swv{0%,100%{transform:scaleY(1);opacity:.25}50%{transform:scaleY(1.9);opacity:1}}
+.up-zone:hover .wb{background:var(--c2);}
+.up-t{font-size:15px;font-weight:500;margin-bottom:6px;}
+.up-h{font-size:12px;color:var(--muted);}
+#fi{display:none;}
+.file-row{display:none;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);padding:13px 17px;margin-top:10px;}
+.file-row.on{display:flex;}
+.fic{width:36px;height:36px;background:rgba(91,127,255,.1);border:1px solid rgba(91,127,255,.3);display:flex;align-items:center;justify-content:center;color:var(--c2);font-size:15px;flex-shrink:0;}
+.fnm{font-size:13px;font-weight:500;}.fsz{font-size:11px;color:var(--muted);margin-top:1px;}
+
+/* ARTIST SELECT */
+.sec-lbl{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;margin-top:22px;}
+.ag{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+@media(max-width:560px){.ag{grid-template-columns:repeat(2,1fr);}}
+.ac{background:var(--card);border:1px solid var(--border);padding:14px;cursor:pointer;transition:all .25s;position:relative;}
+.ac::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .25s;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 6%,transparent),transparent);}
+.ac:hover{border-color:color-mix(in srgb,var(--ac) 50%,var(--border));}
+.ac.sel{border-color:var(--ac)!important;}
+.ac.sel::before{opacity:1;}
+.ac-g{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--ac);margin-bottom:5px;}
+.ac-n{font-size:14px;font-weight:700;margin-bottom:3px;}
+.ac-s{font-size:11px;color:var(--muted);font-weight:300;}
+.ac-ck{position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:50%;background:var(--ac);display:none;align-items:center;justify-content:center;font-size:10px;}
+.ac.sel .ac-ck{display:flex;}
+
+/* BUTTONS */
+.btn{display:block;width:100%;margin-top:18px;padding:16px;background:transparent;border:1px solid var(--c2);color:var(--c2);font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:5px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.btn::before{content:'';position:absolute;inset:0;background:var(--c2);transform:translateX(-101%);transition:transform .3s ease;}
+.btn:hover:not(:disabled)::before{transform:translateX(0);}
+.btn:hover:not(:disabled){color:var(--bg);}
+.btn span{position:relative;z-index:1;}
+.btn:disabled{border-color:var(--muted2);color:var(--muted2);cursor:not-allowed;}
+.btn-sm{background:transparent;border:1px solid var(--border2);color:var(--muted);padding:7px 15px;font-family:'Noto Sans KR',sans-serif;font-size:11px;cursor:pointer;transition:all .2s;letter-spacing:1px;}
+.btn-sm:hover{border-color:var(--red);color:var(--red);}
+.err{display:none;background:rgba(255,79,110,.07);border:1px solid rgba(255,79,110,.25);color:var(--red);padding:13px 17px;font-size:13px;margin-top:10px;}
+.err.on{display:block;}
+
+/* LOADING */
+.ld{display:none;text-align:center;padding:70px 20px;}
+.ld.on{display:block;}
+.rings{width:68px;height:68px;margin:0 auto 26px;position:relative;}
+.ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid transparent;animation:spin 2s linear infinite;}
+.ring:nth-child(1){border-top-color:var(--c2);animation-duration:1.5s;}
+.ring:nth-child(2){border-right-color:var(--purple);animation-duration:2.1s;inset:8px;}
+.ring:nth-child(3){border-bottom-color:var(--yellow);animation-duration:2.7s;inset:16px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ld-t{font-size:13px;color:var(--muted);}
+.ld-steps{margin-top:18px;display:flex;flex-direction:column;gap:5px;align-items:center;}
+.lst{font-size:11px;color:var(--muted2);opacity:0;transition:all .4s;}
+.lst.on{opacity:1;color:var(--c2);}
+
+/* RESULTS */
+.res{display:none;}.res.on{display:block;}
+.res-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+.res-ttl{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:3px;}
+
+/* waveform + pitch timeline */
+.viz-box{background:var(--card);border:1px solid var(--border);padding:18px 20px;margin-bottom:14px;}
+.vz-lbl{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.vz-legend{display:flex;gap:14px;}
+.vleg{font-size:10px;display:flex;align-items:center;gap:5px;color:var(--muted);}
+.vleg-dot{width:8px;height:8px;border-radius:1px;}
+canvas{width:100%;display:block;}
+canvas.zoomable{cursor:zoom-in;}
+canvas.zoomable:hover{opacity:.88;transition:opacity .15s;}
+
+/* TOTAL */
+.total{background:var(--card);border:1px solid var(--border);padding:36px 28px;text-align:center;margin-bottom:14px;position:relative;overflow:hidden;}
+.total::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--c2),var(--purple),var(--yellow));}
+.t-lbl{font-size:9px;letter-spacing:5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.t-num{font-family:'Bebas Neue',sans-serif;font-size:96px;line-height:1;color:var(--c1);}
+.t-grade{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:4px;color:var(--c2);margin-top:6px;}
+
+/* SUB SCORES */
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+@media(max-width:560px){.sg{grid-template-columns:repeat(2,1fr);}}
+.sc{background:var(--card);border:1px solid var(--border);padding:16px;transition:border-color .2s;}
+.sc:hover{border-color:var(--border2);}
+.sc-l{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;}
+.sc-n{font-family:'Bebas Neue',sans-serif;font-size:40px;line-height:1;margin-bottom:5px;}
+.sc-r{font-size:10px;color:var(--muted);margin-bottom:7px;line-height:1.5;}
+.sc-bar{height:2px;background:var(--muted2);}
+.sc-fill{height:100%;transition:width 1.4s cubic-bezier(.4,0,.2,1);width:0;}
+
+/* VOCAL RANGE */
+.range-box{background:var(--card);border:1px solid var(--border);padding:20px 22px;margin-bottom:14px;}
+.range-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.range-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.range-visual{position:relative;height:52px;background:var(--muted2);border-radius:3px;overflow:hidden;margin-bottom:10px;}
+.range-fill{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--c2),var(--purple));border-radius:3px;transition:all 1s;}
+.range-markers{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);}
+.range-info{display:flex;justify-content:space-around;margin-top:12px;}
+.ri{text-align:center;}
+.ri-val{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--c1);}
+.ri-lbl{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* VIBRATO BOX */
+.vib-box{background:var(--card);border:1px solid var(--border);padding:20px 22px;margin-bottom:14px;}
+.vib-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.vib-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.vib-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.vstat{background:var(--card2);border:1px solid var(--border);padding:12px 14px;}
+.vstat-k{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.vstat-v{font-family:'Bebas Neue',sans-serif;font-size:22px;}
+
+/* LONGTONE */
+.lt-box{background:var(--card);border:1px solid var(--border);padding:20px 22px;margin-bottom:14px;}
+.lt-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.lt-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.lt-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.lt-item{background:var(--card2);border:1px solid var(--border);padding:14px;}
+.lt-k{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.lt-v{font-family:'Bebas Neue',sans-serif;font-size:22px;margin-bottom:3px;}
+.lt-desc{font-size:11px;color:var(--muted);line-height:1.5;}
+
+/* ARTIST COMPARE */
+.cmp-box{margin-bottom:14px;}
+.cmp-ttl{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.cmp-ttl::after{content:'';flex:1;height:1px;background:var(--border);}
+.ar{background:var(--card);border:1px solid var(--border);margin-bottom:10px;overflow:hidden;}
+.ar-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;cursor:pointer;transition:background .2s;}
+.ar-hdr:hover{background:var(--card2);}
+.ar-l{display:flex;align-items:center;gap:14px;}
+.ar-rank{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--muted);width:28px;}
+.r1{color:#ffc94d!important;}.r2{color:#c0c0c0!important;}.r3{color:#cd7f32!important;}
+.ar-nm{font-size:15px;font-weight:700;margin-bottom:2px;}
+.ar-tg{font-size:10px;color:var(--muted);}
+.ar-sim{font-family:'Bebas Neue',sans-serif;font-size:34px;}
+.ar-slbl{font-size:9px;letter-spacing:2px;color:var(--muted);text-align:right;}
+.ar-body{display:none;padding:0 20px 18px;border-top:1px solid var(--border);}
+.ar-body.open{display:block;}
+.tg{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:14px 0;}
+@media(max-width:480px){.tg{grid-template-columns:1fr;}}
+.tr{display:flex;flex-direction:column;gap:3px;}
+.tr-nm{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;}
+.tr-nm span{font-family:'Bebas Neue',sans-serif;font-size:13px;}
+.tw{flex:1;height:4px;background:var(--muted2);border-radius:2px;position:relative;overflow:hidden;}
+.ta{height:100%;border-radius:2px;opacity:.35;}
+.tu{height:100%;border-radius:2px;position:absolute;top:0;left:0;}
+.gap-box{background:var(--card2);border:1px solid var(--border);padding:13px 15px;margin-top:10px;}
+.gap-ttl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.gap-it{font-size:12px;line-height:1.7;display:flex;gap:7px;margin-bottom:4px;}
+
+/* FEEDBACK */
+.fb-box{background:var(--card);border:1px solid var(--border);padding:22px;margin-bottom:14px;}
+.fb-ttl{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.fb-ttl::after{content:'';flex:1;height:1px;background:var(--border);}
+.fb-list{display:flex;flex-direction:column;gap:9px;}
+.fb-item{display:flex;gap:11px;padding:12px 14px;border:1px solid var(--border);background:rgba(255,255,255,.012);}
+.fb-type{width:60px;flex-shrink:0;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:3px 5px;text-align:center;align-self:flex-start;margin-top:1px;}
+.tg{background:rgba(61,220,132,.07);color:var(--green);border:1px solid rgba(61,220,132,.2);}
+.ti{background:rgba(255,79,110,.07);color:var(--red);border:1px solid rgba(255,79,110,.2);}
+.tt{background:rgba(91,127,255,.07);color:var(--c2);border:1px solid rgba(91,127,255,.2);}
+.fb-txt{font-size:13px;line-height:1.75;}
+
+/* RAW METRICS */
+.met-box{background:var(--card);border:1px solid var(--border);padding:22px;margin-bottom:14px;}
+.met-ttl{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.met-ttl::after{content:'';flex:1;height:1px;background:var(--border);}
+.met-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;}
+.met-item{background:var(--card2);border:1px solid var(--border);padding:11px 13px;}
+.met-k{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.met-v{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--c2);}
+
+.notice{font-size:11px;color:var(--muted);text-align:center;padding-top:16px;border-top:1px solid var(--border);line-height:1.8;}
+
+/* ARTIST PROFILES TAB */
+.ap-card{background:var(--card);border:1px solid var(--border);padding:22px;margin-bottom:10px;}
+.ap-hdr{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.ap-bar{width:4px;height:38px;flex-shrink:0;}
+.ap-genre{font-size:9px;letter-spacing:3px;text-transform:uppercase;margin-bottom:3px;}
+.ap-name{font-size:17px;font-weight:700;}
+.ap-desc{font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:14px;}
+.ap-traits{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeUp .5s ease both;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr fade">
+  <div class="hdr-tag">보컬 연습 분석 시스템</div>
+  <h1>VOCAL<br><em>LAB</em></h1>
+  <p class="hdr-sub">음정 이탈 타임라인 · 비브라토 감지 · 음역대 측정 · 롱톤 분석 · 아티스트 창법 비교</p>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="switchTab('upload')">분석하기</button>
+  <button class="tab" onclick="switchTab('artists')">아티스트 프로필</button>
+</div>
+
+<!-- UPLOAD PANEL -->
+<div class="panel on" id="tab-upload">
+  <div class="up-zone" id="upZone">
+    <div class="sw">
+      <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+      <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+      <div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div>
+      <div class="wb"></div><div class="wb"></div>
+    </div>
+    <p class="up-t">음성 파일을 드래그하거나 클릭하여 업로드</p>
+    <p class="up-h">MP3 · WAV · M4A · OGG · 최대 50MB</p>
+    <input type="file" id="fi" accept="audio/*">
+  </div>
+  <div class="file-row" id="fileRow">
+    <div class="fic">♪</div>
+    <div><div class="fnm" id="fName"></div><div class="fsz" id="fSize"></div></div>
+  </div>
+  <div class="err" id="err"></div>
+
+  <div class="sec-lbl">비교할 아티스트 선택 (최대 3명)</div>
+  <div class="ag" id="ag"></div>
+  <button class="btn" id="startBtn" disabled><span>분석 시작</span></button>
+</div>
+
+<!-- ARTIST PROFILES PANEL -->
+<div class="panel" id="tab-artists">
+  <div id="apList"></div>
+</div>
+
+<!-- LOADING -->
+<div class="ld" id="ld">
+  <div class="rings"><div class="ring"></div><div class="ring"></div><div class="ring"></div></div>
+  <p class="ld-t" id="ldTitle">정밀 보컬 분석 중...</p>
+  <div style="width:240px;margin:14px auto 0;height:3px;background:var(--muted2);border-radius:2px;overflow:hidden;">
+    <div id="ldBar" style="height:100%;width:0%;background:var(--c2);transition:width .4s ease;border-radius:2px;"></div>
+  </div>
+  <div id="ldPct" style="font-size:11px;color:var(--c2);margin-top:6px;font-family:'Bebas Neue',sans-serif;letter-spacing:2px;">0%</div>
+  <div class="ld-steps">
+    <div class="lst" id="ls1">📁 오디오 디코딩</div>
+    <div class="lst" id="ls2">🎵 YIN 피치 추적</div>
+    <div class="lst" id="ls3">🌊 비브라토 분석</div>
+    <div class="lst" id="ls4">🎤 음역대 측정</div>
+    <div class="lst" id="ls5">🫁 롱톤 분석</div>
+    <div class="lst" id="ls6">📊 이탈 타임라인</div>
+    <div class="lst" id="ls7">🎭 아티스트 비교</div>
+    <div class="lst" id="ls8">✨ AI 피드백 생성</div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="res" id="res">
+  <div class="res-hdr">
+    <div class="res-ttl">분석 결과</div>
+    <button class="btn-sm" id="resetBtn">다시 분석</button>
+  </div>
+
+  <!-- Waveform -->
+  <div class="viz-box">
+    <div class="vz-lbl">Waveform<div class="vz-legend"><span class="vleg"><span class="vleg-dot" style="background:var(--c2)"></span>파형</span></div></div>
+    <canvas id="wfC" height="60"></canvas>
+  </div>
+
+  <!-- Pitch Timeline -->
+  <div class="viz-box">
+    <div class="vz-lbl">음정 타임라인 — 키 기반 이탈 감지<div class="vz-legend"><span class="vleg"><span class="vleg-dot" style="background:var(--green)"></span>안정</span><span class="vleg"><span class="vleg-dot" style="background:var(--yellow)"></span>주의</span><span class="vleg"><span class="vleg-dot" style="background:var(--red)"></span>이탈</span><span class="vleg"><span class="vleg-dot" style="background:var(--c2)"></span>글라이드</span></div></div>
+    <canvas id="ptC" height="90"></canvas>
+    <div id="ptInfo" style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center;"></div>
+  </div>
+
+  <!-- Total Score -->
+  <div class="total">
+    <div class="t-lbl">TOTAL SCORE</div>
+    <div class="t-num" id="tNum">—</div>
+    <div class="t-grade" id="tGrade">—</div>
+  </div>
+
+  <!-- Sub Scores -->
+  <div class="sg" id="sg"></div>
+
+  <!-- Vocal Range -->
+  <div class="range-box">
+    <div class="range-title">음역대 분석</div>
+    <div class="range-visual"><div class="range-fill" id="rangeFill"></div></div>
+    <div class="range-markers"><span>C2 (65Hz)</span><span>C3 (131Hz)</span><span>C4 (262Hz)</span><span>C5 (523Hz)</span><span>C6 (1047Hz)</span></div>
+    <div class="range-info">
+      <div class="ri"><div class="ri-val" id="rLow">—</div><div class="ri-lbl">최저음</div></div>
+      <div class="ri"><div class="ri-val" id="rMid">—</div><div class="ri-lbl">주요 음역</div></div>
+      <div class="ri"><div class="ri-val" id="rHigh">—</div><div class="ri-lbl">최고음</div></div>
+      <div class="ri"><div class="ri-val" id="rSpan">—</div><div class="ri-lbl">음역 폭</div></div>
+    </div>
+  </div>
+
+  <!-- Vibrato -->
+  <div class="vib-box">
+    <div class="vib-title">비브라토 분석</div>
+    <div class="vib-stats">
+      <div class="vstat"><div class="vstat-k">감지 여부</div><div class="vstat-v" id="vibDetected">—</div></div>
+      <div class="vstat"><div class="vstat-k">진동 속도</div><div class="vstat-v" id="vibRate">—</div></div>
+      <div class="vstat"><div class="vstat-k">진폭 (반음)</div><div class="vstat-v" id="vibDepth">—</div></div>
+    </div>
+    <canvas id="vibC" height="70"></canvas>
+    <div id="vibNote" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
+  </div>
+
+  <!-- Harmonic Profile -->
+  <div class="vib-box" id="harmonicBox">
+    <div class="vib-title">배음 구조 분석</div>
+    <div class="vib-stats" id="harmonicStats">
+      <div class="vstat"><div class="vstat-k">배음 풍부도</div><div class="vstat-v" id="hRichness">—</div></div>
+      <div class="vstat"><div class="vstat-k">주요 음(F0)</div><div class="vstat-v" id="hF0">—</div></div>
+      <div class="vstat"><div class="vstat-k">2배음 강도</div><div class="vstat-v" id="hH2">—</div></div>
+    </div>
+    <canvas id="harmonicC" height="80"></canvas>
+    <div id="harmonicNote" style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center;"></div>
+  </div>
+
+  <!-- Long Tone -->
+  <div class="lt-box">
+    <div class="lt-title">롱톤 유지력 분석</div>
+    <div class="lt-grid">
+      <div class="lt-item"><div class="lt-k">최장 지속 구간</div><div class="lt-v" id="ltDuration">—</div><div class="lt-desc" id="ltDesc">—</div></div>
+      <div class="lt-item"><div class="lt-k">음량 감쇄율</div><div class="lt-v" id="ltDecay">—</div><div class="lt-desc" id="ltDecayDesc">—</div></div>
+      <div class="lt-item"><div class="lt-k">음정 유지 안정성</div><div class="lt-v" id="ltPitch">—</div><div class="lt-desc" id="ltPitchDesc">—</div></div>
+      <div class="lt-item"><div class="lt-k">호흡 지지력 추정</div><div class="lt-v" id="ltBreath">—</div><div class="lt-desc" id="ltBreathDesc">—</div></div>
+    </div>
+  </div>
+
+  <!-- Artist Compare -->
+  <div class="cmp-box">
+    <div class="cmp-ttl">아티스트 창법 비교</div>
+    <div id="cmpList"></div>
+  </div>
+
+  <!-- Feedback -->
+  <div class="fb-box">
+    <div class="fb-ttl">AI 분석 피드백</div>
+    <div class="fb-list" id="fbList"></div>
+  </div>
+
+  <!-- Raw Metrics -->
+  <div class="met-box">
+    <div class="met-ttl">측정 원시 데이터</div>
+    <div class="met-grid" id="metGrid"></div>
+  </div>
+
+  <div class="notice">
+    ※ F0 음정은 자기상관법(Autocorrelation)으로 50ms 단위 추적. 비브라토는 F0 시계열의 주기적 진동을 FFT로 감지합니다.<br>
+    음역대·롱톤은 실측값이며, 아티스트 유사도는 창법 스타일 프로파일 기반 추정입니다.
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ══════════════════════════════════════════
+//  ARTIST PROFILES
+// ══════════════════════════════════════════
+const ARTISTS = [
+  {
+    id:'imujin', name:'이무진', color:'#5b7fff', genre:'BALLAD / POP', sub:'폭발적 고음 · 극적인 강약 대비',
+    desc:'싱어게인 우승 출신. A2~E6에 이르는 광대한 음역대와 극적인 감정 폭발이 핵심. 클라이맥스에서의 성량 폭발과 섬세한 약음 처리의 대비가 압도적. 흉성↔두성 전환이 매끄럽고 중간 강도의 안정적인 비브라토 구사. 음정 정확도가 매우 높으나 감정 표현 위해 의도적 흔들림을 활용.',
+    // 이무진: 흉성 중심 풍부한 배음 — 2~4배음이 매우 강함
+    traits:{ pitchStab:88, dynamicRange:97, breathSupport:90, vibrato:78, brightness:75, midRatio:75, longTone:88, rhythmStab:85, harmonicRichness:68 },
+    weights:{ pitchStab:.18, dynamicRange:.20, breathSupport:.15, vibrato:.11, brightness:.08, midRatio:.08, longTone:.07, rhythmStab:.05, harmonicRichness:.08 },
+  },
+  {
+    id:'yudai', name:'타케나카 유다이', color:'#f472b6', genre:'J-POP / INDIE', sub:'섬세한 두성 · 서정적 순수 음색',
+    desc:'일본 인디 보컬리스트. 팔세토와 흉성의 경계를 자연스럽게 넘나드는 섬세한 두성 발성이 특징. 피아니시모(약음) 처리 능력이 탁월하며 음정 안정성은 최상급. 비브라토를 의도적으로 거의 사용하지 않는 것이 핵심 스타일 — 직선적이고 투명한 음색이 트레이드마크. 중음역 중심의 따뜻한 음색.',
+    // 유다이: 팔세토 위주라 배음 적고 기음이 지배적 — 투명한 음색의 근원
+    traits:{ pitchStab:95, dynamicRange:72, breathSupport:92, vibrato:18, brightness:58, midRatio:78, longTone:93, rhythmStab:88, harmonicRichness:22 },
+    weights:{ pitchStab:.26, dynamicRange:.09, breathSupport:.18, vibrato:.09, brightness:.09, midRatio:.09, longTone:.07, rhythmStab:.05, harmonicRichness:.08 },
+  },
+  {
+    id:'winter', name:'에스파 윈터', color:'#b57bff', genre:'K-POP / IDOL', sub:'청아한 고음 · 정밀한 음정',
+    desc:'에스파 메인보컬. 아이돌 그룹 내에서도 상위권의 뛰어난 음정 안정성 보유. Eb5~F5 고음 구간에서도 이탈 없이 맑은 음색 유지. 비브라토를 발라드 구간에서 자연스럽게 구사하며 걸크러시 어택과 서정적 표현을 모두 소화. 중음역 흉성도 탄탄함.',
+    // 윈터: 고음 위주라 고배음 강하지만 중저배음은 보통
+    traits:{ pitchStab:91, dynamicRange:70, breathSupport:83, vibrato:55, brightness:88, midRatio:65, longTone:79, rhythmStab:93, harmonicRichness:45 },
+    weights:{ pitchStab:.24, dynamicRange:.09, breathSupport:.13, vibrato:.09, brightness:.18, midRatio:.08, longTone:.06, rhythmStab:.05, harmonicRichness:.08 },
+  },
+  {
+    id:'changseob', name:'이창섭', color:'#ff8c42', genre:'BALLAD / VOCAL', sub:'폭발적 테너 · 압도적 고음 & 비브라토',
+    desc:'BTOB 메인보컬, 국내 최정상급 보컬리스트. G#4~G5의 폭발적 고음과 섬세한 가성 전환. 강렬한 비브라토(5~6Hz, 깊이 약 1반음)를 자유자재로 구사 — 국내 남성 보컬 중 비브라토 완성도 최상위. 중음역 흉성 공명이 매우 풍부하며 롱톤에서 음정·음량 동시 유지가 탁월. 국내 발라드 보컬의 교과서.',
+    // 이창섭: 흉성 공명 극도로 풍부 — 싱어즈 포르만트 구간 강함
+    traits:{ pitchStab:93, dynamicRange:97, breathSupport:95, vibrato:97, brightness:80, midRatio:82, longTone:96, rhythmStab:87, harmonicRichness:75 },
+    weights:{ pitchStab:.16, dynamicRange:.16, breathSupport:.16, vibrato:.18, brightness:.07, midRatio:.07, longTone:.07, rhythmStab:.03, harmonicRichness:.10 },
+  },
+  {
+    id:'bignatty', name:'빅나티', color:'#3ddc84', genre:'HIP-HOP / R&B', sub:'리듬 마스터 · 독보적 저음 음색',
+    desc:'힙합/R&B 씬의 독보적 존재. 랩과 멜로디 보컬을 자유롭게 오가며 낮고 묵직한 저음 음색이 트레이드마크. 비브라토 없는 직선적 딜리버리. R&B 보컬 구간에서 중음역 활용이 상당하며 그루브감 있는 딜리버리가 핵심. 박자 정확도와 리듬감이 압도적.',
+    // 빅나티: 저음 중심이라 2배음 강하고 고배음 약함 — 묵직한 음색의 이유
+    traits:{ pitchStab:80, dynamicRange:76, breathSupport:80, vibrato:12, brightness:35, midRatio:65, longTone:70, rhythmStab:97, harmonicRichness:38 },
+    weights:{ pitchStab:.11, dynamicRange:.12, breathSupport:.12, vibrato:.04, brightness:.14, midRatio:.15, longTone:.05, rhythmStab:.19, harmonicRichness:.08 },
+  },
+  {
+    id:'iu', name:'아이유', color:'#ffc94d', genre:'POP / BALLAD', sub:'완벽한 균형 · 감성적 프레이징의 정수',
+    desc:'국내 최정상 보컬리스트. D3~E5 음역에서 흉성과 두성을 완벽하게 균형. 비브라토를 절제하되 클라이맥스에서 자연스럽게 구사하는 감각이 탁월 — 억지스럽지 않은 자연 비브라토의 정석. 중음역 흉성이 특히 풍부하고 안정적. 피아니시모와 롱톤 유지력 국내 최상위.',
+    // 아이유: 흉성·두성 균형이라 배음도 균형 — 2~5배음이 고르게 분포
+    traits:{ pitchStab:96, dynamicRange:83, breathSupport:95, vibrato:62, brightness:70, midRatio:85, longTone:95, rhythmStab:90, harmonicRichness:55 },
+    weights:{ pitchStab:.23, dynamicRange:.12, breathSupport:.18, vibrato:.09, brightness:.07, midRatio:.11, longTone:.07, rhythmStab:.04, harmonicRichness:.09 },
+  },
+];
+
+// ══════════════════════════════════════════
+//  NOTE CONVERSION
+// ══════════════════════════════════════════
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function hzToNote(hz) {
+  if (!hz || hz <= 0) return '—';
+  const midi = 12 * Math.log2(hz / 440) + 69;
+  const midiRound = Math.round(midi);
+  const octave = Math.floor(midiRound / 12) - 1;
+  const note = NOTE_NAMES[midiRound % 12];
+  return `${note}${octave}`;
+}
+function hzToMidi(hz) { return hz > 0 ? 12 * Math.log2(hz / 440) + 69 : 0; }
+function midiToHz(m)  { return 440 * Math.pow(2, (m - 69) / 12); }
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let selFile = null, selArtists = [];
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+function init() {
+  buildArtistCards();
+  buildArtistProfiles();
+  const uz = document.getElementById('upZone');
+  const fi = document.getElementById('fi');
+  uz.addEventListener('click', () => fi.click());
+  uz.addEventListener('dragover',  e => { e.preventDefault(); uz.classList.add('drag'); });
+  uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+  uz.addEventListener('drop', e => { e.preventDefault(); uz.classList.remove('drag'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+  fi.addEventListener('change', e => { if(e.target.files[0]) handleFile(e.target.files[0]); });
+  document.getElementById('startBtn').addEventListener('click', startAnalysis);
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+}
+
+function buildArtistCards() {
+  const g = document.getElementById('ag');
+  ARTISTS.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'ac';
+    el.dataset.id = a.id;
+    el.style.setProperty('--ac', a.color);
+    el.innerHTML = `<div class="ac-ck">✓</div><div class="ac-g">${a.genre}</div><div class="ac-n">${a.name}</div><div class="ac-s">${a.sub}</div>`;
+    el.addEventListener('click', () => toggleArtist(a.id, el));
+    g.appendChild(el);
+  });
+}
+
+function buildArtistProfiles() {
+  const c = document.getElementById('apList');
+  const tNames = { pitchStab:'음정 안정성', dynamicRange:'다이나믹', breathSupport:'호흡 지지력', vibrato:'비브라토', brightness:'음색 밝기', midRatio:'중음역 비중', longTone:'롱톤 유지력', rhythmStab:'리듬 안정성' };
+  ARTISTS.forEach(a => {
+    const bars = Object.entries(a.traits).map(([k,v]) => `
+      <div class="tr">
+        <div class="tr-nm">${tNames[k]||k} <span style="color:${a.color}">${v}</span></div>
+        <div class="tw"><div style="height:100%;width:${v}%;background:${a.color};border-radius:2px;transition:width 1s"></div></div>
+      </div>`).join('');
+    const el = document.createElement('div');
+    el.className = 'ap-card';
+    el.innerHTML = `
+      <div class="ap-hdr">
+        <div class="ap-bar" style="background:${a.color}"></div>
+        <div><div class="ap-genre" style="color:${a.color}">${a.genre}</div><div class="ap-name">${a.name}</div></div>
+      </div>
+      <p class="ap-desc">${a.desc}</p>
+      <div class="ap-traits">${bars}</div>`;
+    c.appendChild(el);
+  });
+}
+
+function toggleArtist(id, el) {
+  if (el.classList.contains('sel')) {
+    el.classList.remove('sel');
+    selArtists = selArtists.filter(x => x !== id);
+  } else {
+    if (selArtists.length >= 3) {
+      document.querySelector('.ac.sel')?.classList.remove('sel');
+      selArtists.shift();
+    }
+    el.classList.add('sel');
+    selArtists.push(id);
+  }
+}
+
+function handleFile(f) {
+  if (!f.type.startsWith('audio/')) { showErr('오디오 파일만 업로드 가능합니다.'); return; }
+  if (f.size > 50*1024*1024) { showErr('50MB 이하 파일만 가능합니다.'); return; }
+  hideErr();
+  selFile = f;
+  document.getElementById('fName').textContent = f.name;
+  document.getElementById('fSize').textContent = formatSize(f.size);
+  document.getElementById('fileRow').classList.add('on');
+  document.getElementById('startBtn').disabled = false;
+}
+
+function formatSize(b) { return b < 1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(1)+' MB'; }
+function showErr(m)    { const e=document.getElementById('err'); e.textContent=m; e.classList.add('on'); }
+function hideErr()     { document.getElementById('err').classList.remove('on'); }
+function delay(ms)     { return new Promise(r => setTimeout(r, ms)); }
+function clamp(v,a,b)  { return Math.max(a, Math.min(b, v)); }
+function act(id)       { document.getElementById(id)?.classList.add('on'); }
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((b,i) => b.classList.toggle('on', ['upload','artists'][i] === t));
+  ['tab-upload','tab-artists'].forEach((p,i) => {
+    document.getElementById(p)?.classList.toggle('on', ['upload','artists'][i] === t);
+  });
+}
+
+// ══════════════════════════════════════════
+//  MAIN PIPELINE — 청크 기반 비동기 처리
+//  (blob Worker는 claudeusercontent.com에서 차단됨)
+//  → setTimeout(0) 청크로 브라우저 UI 블로킹 방지
+// ══════════════════════════════════════════
+
+function setProgress(pct, title) {
+  const bar = document.getElementById('ldBar');
+  const lbl = document.getElementById('ldPct');
+  const ttl = document.getElementById('ldTitle');
+  if (bar) bar.style.width = pct + '%';
+  if (lbl) lbl.textContent = pct + '%';
+  if (ttl && title) ttl.textContent = title;
+}
+
+// 다음 프레임까지 제어를 양보 (UI 업데이트 기회 부여)
+function yieldFrame() { return new Promise(r => setTimeout(r, 0)); }
+
+async function startAnalysis() {
+  if (!selFile) return;
+  document.querySelector('.tabs').style.display = 'none';
+  document.getElementById('tab-upload').style.display = 'none';
+  document.getElementById('ld').classList.add('on');
+  setProgress(0, '오디오 디코딩 중...');
+
+  try {
+    // ── Step 1: 디코딩 ──
+    act('ls1');
+    const ab  = await selFile.arrayBuffer();
+    const ac  = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ac.decodeAudioData(ab);
+    setProgress(8, '분석 준비 중...');
+    await yieldFrame();
+
+    // ── 파일 길이에 따른 적응형 샘플링 ──
+    const dur = buf.duration;
+    let hopMs, frameMs;
+    if      (dur < 60)  { hopMs = 25;  frameMs = 60;  }
+    else if (dur < 180) { hopMs = 40;  frameMs = 80;  }
+    else if (dur < 300) { hopMs = 60;  frameMs = 100; }
+    else                { hopMs = 80;  frameMs = 120; }
+
+    // 모노 믹스다운
+    let monoData;
+    if (buf.numberOfChannels >= 2) {
+      const L = buf.getChannelData(0), R = buf.getChannelData(1);
+      monoData = new Float32Array(L.length);
+      for (let i = 0; i < L.length; i++) monoData[i] = (L[i] + R[i]) * 0.5;
+    } else {
+      monoData = new Float32Array(buf.getChannelData(0));
+    }
+
+    // ── Step 2: 피치 추적 (청크 분할로 UI 블로킹 방지) ──
+    act('ls2');
+    setProgress(10, '음정 추적 중...');
+    const pitchData = await extractPitchTrackAsync(monoData, buf.sampleRate, frameMs, hopMs,
+      (frac) => setProgress(10 + Math.round(frac * 42), `음정 추적 중... ${Math.round(frac*100)}%`)
+    );
+
+    // ── Step 3: 비브라토 ──
+    act('ls3');
+    setProgress(54, '비브라토 분석 중...');
+    await yieldFrame();
+    const vibData = detectVibrato(pitchData, hopMs);
+
+    // ── Step 4: 음역대 ──
+    act('ls4');
+    setProgress(63, '음역대 측정 중...');
+    await yieldFrame();
+    const rangeData = analyzeVocalRange(pitchData);
+
+    // ── Step 5: 롱톤 ──
+    act('ls5');
+    setProgress(69, '롱톤 분석 중...');
+    await yieldFrame();
+    const ltData = analyzeLongTone(monoData, buf.sampleRate, pitchData, hopMs);
+
+    // ── Step 6: 메트릭 + 점수 ──
+    act('ls6');
+    setProgress(76, '이탈 타임라인 계산 중...');
+    await yieldFrame();
+    const metrics = extractMetrics(monoData, buf.sampleRate, buf.duration, pitchData);
+    const scores  = computeScores(metrics, pitchData, vibData, ltData);
+
+    // ── Step 7: 아티스트 비교 ──
+    act('ls7');
+    setProgress(84, '아티스트 비교 중...');
+    await yieldFrame();
+    const targets = selArtists.length > 0 ? selArtists : ARTISTS.slice(0,3).map(a=>a.id);
+    const cmpData = compareArtists(metrics, scores, vibData, ltData, targets);
+
+    // ── Step 8: AI 피드백 ──
+    act('ls8');
+    setProgress(88, 'AI 피드백 생성 중...');
+    const feedback = await getFeedback(scores, metrics, vibData, rangeData, ltData, cmpData);
+
+    setProgress(100, '완료!');
+    await yieldFrame();
+
+    renderResults(buf, pitchData, metrics, scores, vibData, rangeData, ltData, cmpData, feedback);
+
+  } catch(err) {
+    console.error(err);
+    document.getElementById('ld').classList.remove('on');
+    document.querySelector('.tabs').style.display = 'flex';
+    document.getElementById('tab-upload').style.display = 'block';
+    document.getElementById('tab-upload').classList.add('on');
+    showErr('분석 오류: ' + err.message);
+  }
+}
+
+// ══════════════════════════════════════════
+//  1. PITCH TRACK — YIN + 청크 비동기
+// ══════════════════════════════════════════
+async function extractPitchTrackAsync(rawCh, sr, frameMs, hopMs, onProgress) {
+  const N = rawCh.length;
+
+  // 밴드패스 필터 (80~1500Hz)
+  const ch = new Float32Array(N);
+  const hpA = 1 - Math.exp(-2 * Math.PI * 80   / sr);
+  const lpA =     Math.exp(-2 * Math.PI * 2500  / sr);  // 1500→2500Hz: 고음 보컬 에너지 보존
+  let hp = 0, lp = 0;
+  for (let i = 0; i < N; i++) {
+    const h = rawCh[i] - hp * (1 - hpA); hp = rawCh[i];
+    lp = lp * lpA + h * (1 - lpA); ch[i] = lp;
+  }
+
+  const frameLen = Math.floor(sr * frameMs / 1000);
+  const hopLen   = Math.floor(sr * hopMs   / 1000);
+
+  // RMS + 무음 임계값
+  const frames = [];
+  for (let i = 0; i + frameLen <= N; i += hopLen) {
+    let rms = 0;
+    for (let j = i; j < i + frameLen; j++) rms += rawCh[j] * rawCh[j];
+    frames.push({ rms: Math.sqrt(rms / frameLen), start: i });
+  }
+  const allRms    = frames.map(f => f.rms);
+  const sortedRms = [...allRms].sort((a, b) => a - b);
+  const p60Rms    = sortedRms[Math.floor(sortedRms.length * 0.6)];
+  const maxRms    = Math.max(...allRms);
+  const silThr    = Math.min(p60Rms * 0.20, maxRms * 0.04, 0.015);
+
+  // YIN — CHUNK_SIZE 프레임마다 yield해서 UI 갱신
+  const CHUNK = 80; // 프레임 묶음 크기
+  const track = [];
+
+  for (let bi = 0; bi < frames.length; bi += CHUNK) {
+    const end = Math.min(bi + CHUNK, frames.length);
+    for (let i = bi; i < end; i++) {
+      const f = frames[i];
+      const timeS = f.start / sr;
+      if (f.rms < silThr) { track.push({ t: timeS, f0: 0, voiced: false, rms: f.rms, conf: 1 }); continue; }
+      const frame = ch.slice(f.start, f.start + frameLen);
+      const { f0, conf } = yinPitch(frame, sr);
+      const voiced = conf < 0.18 && f0 >= 60 && f0 <= 1600;  // 상한 올림 (D5=587Hz, 고음 보컬 커버)
+      track.push({ t: timeS, f0: voiced ? f0 : 0, voiced, rms: f.rms, conf });
+    }
+    onProgress(bi / frames.length);
+    await yieldFrame(); // UI에 숨 쉴 틈
+  }
+
+  // 옥타브 점프 정정 — 임계값 완화해서 고음 구간 오판 방지
+  const pass1 = track.map((p, i) => {
+    if (!p.voiced) return p;
+    const win = track.slice(Math.max(0, i-5), i+6).filter(x => x.voiced).map(x => x.f0);
+    if (win.length < 3) return p;
+    const med = median(win), ratio = p.f0 / med;
+    // 2.0 이상일 때만 옥타브 오류로 판정 (기존 1.75 → 완화)
+    // 단, 절대값이 300Hz 이상이면 고음 구간으로 보고 정정 안 함
+    if (ratio > 2.0 && p.f0 < 300) return { ...p, f0: p.f0 / 2 };
+    if (ratio < 0.50) return { ...p, f0: p.f0 * 2 };
+    return p;
+  });
+
+  // 고립 voiced 제거
+  return pass1.map((p, i) => {
+    if (!p.voiced) return p;
+    const prev = pass1.slice(Math.max(0, i-2), i).some(x => x.voiced);
+    const next = pass1.slice(i+1, Math.min(pass1.length, i+3)).some(x => x.voiced);
+    if (!prev && !next) return { ...p, f0: 0, voiced: false };
+    return p;
+  });
+}
+
+function yinPitch(frame, sr) {
+  const N = frame.length, half = Math.floor(N / 2);
+  const minLag = Math.floor(sr / 1400), maxLag = Math.min(Math.floor(sr / 60), half - 1);
+  const d = new Float32Array(maxLag + 1);
+  for (let tau = 1; tau <= maxLag; tau++) {
+    for (let j = 0; j < half; j++) { const diff = frame[j] - frame[j+tau]; d[tau] += diff*diff; }
+  }
+  const cmndf = new Float32Array(maxLag + 1); cmndf[0] = 1;
+  let runSum = 0;
+  for (let tau = 1; tau <= maxLag; tau++) {
+    runSum += d[tau];
+    cmndf[tau] = runSum > 0 ? (d[tau] * tau) / runSum : 1;
+  }
+  let bestTau = -1, bestVal = 1;
+  for (let tau = minLag + 1; tau < maxLag; tau++) {
+    if (cmndf[tau] < 0.12 && cmndf[tau] <= cmndf[tau-1] && cmndf[tau] <= cmndf[tau+1]) {
+      if (cmndf[tau] < bestVal) { bestVal = cmndf[tau]; bestTau = tau; } break;
+    }
+  }
+  if (bestTau < 0) for (let tau = minLag; tau <= maxLag; tau++) { if (cmndf[tau] < bestVal) { bestVal = cmndf[tau]; bestTau = tau; } }
+  let f0 = 0;
+  if (bestTau > minLag && bestTau < maxLag) {
+    const a = cmndf[bestTau-1], b = cmndf[bestTau], c = cmndf[bestTau+1];
+    const denom = 2*(2*b - a - c);
+    f0 = (denom !== 0 ? sr / (bestTau + (c-a)/denom) : sr / bestTau);
+  } else if (bestTau > 0) f0 = sr / bestTau;
+  return { f0, conf: bestVal };
+}
+
+// ══════════════════════════════════════════
+//  2. VIBRATO DETECTION
+// ══════════════════════════════════════════
+function detectVibrato(track, hopMs) {
+  const voiced = track.filter(p => p.voiced && p.f0 > 0);
+  if (voiced.length < 12) return { detected: false, rate: 0, depth: 0, snr: 0, residual: [], times: [], segCount: 0 };
+  const semitones = voiced.map(p => 12 * Math.log2(p.f0 / 440));
+  const fps = 1000 / hopMs;
+  const trend = semitones.map((v, i) => {
+    const win = semitones.slice(Math.max(0, i-2), i+3);
+    return win.reduce((a,b)=>a+b,0) / win.length;
+  });
+  const residual = semitones.map((v, i) => v - trend[i]);
+  const fftLen = Math.min(256, voiced.length);
+  const padded = new Float32Array(fftLen);
+  for (let i = 0; i < fftLen; i++) padded[i] = (i < residual.length ? residual[i] : 0) * 0.5*(1-Math.cos(2*Math.PI*i/(fftLen-1)));
+  const minBin = Math.max(1, Math.floor(3*fftLen/fps));
+  const maxBin = Math.min(fftLen/2-1, Math.floor(9*fftLen/fps));
+  const spectrum = new Float32Array(Math.floor(fftLen/2));
+  for (let k = 1; k < fftLen/2; k++) {
+    let re=0,im=0;
+    for (let n=0;n<fftLen;n++){const a=-2*Math.PI*k*n/fftLen;re+=padded[n]*Math.cos(a);im+=padded[n]*Math.sin(a);}
+    spectrum[k]=Math.sqrt(re*re+im*im);
+  }
+  let peakMag=0,peakBin=-1;
+  for (let k=minBin;k<=maxBin;k++) if(spectrum[k]>peakMag){peakMag=spectrum[k];peakBin=k;}
+  let bgSum=0,bgCnt=0;
+  for (let k=1;k<spectrum.length;k++) if(k<minBin||k>maxBin){bgSum+=spectrum[k];bgCnt++;}
+  const bgAvg = bgCnt>0?bgSum/bgCnt:0.001;
+  const fftSNR = peakMag/(bgAvg+0.001);
+  const fftRate = peakBin>0?peakBin*fps/fftLen:0;
+  const segments=[]; let segStart=0;
+  const minSeg=Math.round(500/hopMs);
+  for (let i=1;i<=voiced.length;i++){
+    if(i===voiced.length||(i-segStart)>=minSeg*3){
+      if(i-segStart>=minSeg){
+        const segRes=residual.slice(segStart,i);
+        let zc=0; for(let j=1;j<segRes.length;j++) if((segRes[j]>=0)!==(segRes[j-1]>=0))zc++;
+        const sRate=zc/2/(segRes.length/fps), sDepth=std(segRes)*2;
+        if(sRate>=2.5&&sRate<=10&&sDepth>0.03)segments.push({rate:sRate,depth:sDepth,length:segRes.length});
+      }
+      segStart=i;
+    }
+  }
+  let segRate=0,segDepth=0;
+  if(segments.length>0){const tl=segments.reduce((a,s)=>a+s.length,0);segRate=segments.reduce((a,s)=>a+s.rate*s.length,0)/tl;segDepth=segments.reduce((a,s)=>a+s.depth*s.length,0)/tl;}
+  const resStd=std(residual);
+  const fftDet=fftSNR>1.6&&peakMag>0.025&&fftRate>=3&&fftRate<=9;
+  const segDet=segments.length>=1&&segDepth>0.04;
+  const det=fftDet||segDet||(resStd>0.06&&fftSNR>1.2);
+  let fr=0,fd=0;
+  if(fftDet&&segDet){fr=(fftRate+segRate)/2;fd=(resStd*2+segDepth)/2;}
+  else if(fftDet){fr=fftRate;fd=resStd*2;}
+  else if(segDet){fr=segRate;fd=segDepth;}
+  else if(det){fr=fftRate||segRate;fd=resStd*2;}
+  return{detected:det,rate:+fr.toFixed(1),depth:+fd.toFixed(2),snr:+fftSNR.toFixed(1),residual:residual.slice(0,fftLen),times:voiced.slice(0,fftLen).map(p=>p.t),segCount:segments.length};
+}
+
+// ══════════════════════════════════════════
+//  3. VOCAL RANGE
+// ══════════════════════════════════════════
+function analyzeVocalRange(track) {
+  const v = track.filter(p=>p.voiced&&p.f0>0).map(p=>p.f0);
+  if (v.length < 5) return { low:0, high:0, mean:0, span:0 };
+  v.sort((a,b)=>a-b);
+  const p05 = v[Math.floor(v.length*0.05)];
+
+  // 최고음 — 음정이 안정적인 프레임(초록/노란 수준) 중 최대값
+  // 조건: 연속 3프레임 이상 & 인접 프레임 간 음정 변화가 반음(100¢) 미만
+  const voiced = track.filter(p=>p.voiced&&p.f0>0);
+  let highF0 = 0;
+  for (let i=1; i<voiced.length-1; i++) {
+    const prev = voiced[i-1].f0, cur = voiced[i].f0, next = voiced[i+1].f0;
+    const centPrev = Math.abs(1200 * Math.log2(cur/prev));
+    const centNext = Math.abs(1200 * Math.log2(cur/next));
+    // 앞뒤 프레임과 모두 반음 이내로 안정적일 때만 유효
+    if (centPrev < 100 && centNext < 100 && cur > highF0) highF0 = cur;
+  }
+  if (highF0 === 0) highF0 = v[Math.floor(v.length*0.95)];
+
+  return { low:p05, high:highF0, mean:v.reduce((a,b)=>a+b,0)/v.length, span:+(12*Math.log2(highF0/p05)).toFixed(1) };
+}
+
+// ══════════════════════════════════════════
+//  4. LONG TONE
+// ══════════════════════════════════════════
+function analyzeLongTone(rawCh, sr, track, hopMs) {
+  const frameLen = Math.floor(sr * hopMs / 1000);
+  let maxLen=0,maxStart=-1,curLen=0,curStart=-1;
+  track.forEach((p,i)=>{
+    if(p.voiced){if(curStart<0)curStart=i;curLen++;if(curLen>maxLen){maxLen=curLen;maxStart=curStart;}}
+    else{curLen=0;curStart=-1;}
+  });
+  const durationSec = maxLen * hopMs / 1000;
+  if (maxLen<4||maxStart<0) return{durationSec:+durationSec.toFixed(2),pitchStability:0,decayRate:0,breathSupport:0};
+  const seg = rawCh.slice(Math.floor(maxStart*frameLen), Math.floor(maxStart*frameLen)+Math.floor(maxLen*frameLen));
+  const subFrLen = Math.floor(sr*0.1);
+  const rmsSeq=[];
+  for(let i=0;i+subFrLen<seg.length;i+=subFrLen){let s=0;for(let j=i;j<i+subFrLen;j++)s+=seg[j]*seg[j];rmsSeq.push(Math.sqrt(s/subFrLen));}
+  let decayRate=0;
+  if(rmsSeq.length>=3){const rmsDb=rmsSeq.map(r=>20*Math.log10(r+1e-9));decayRate=+linRegSlope(rmsDb).toFixed(3);}
+  const segPitches=track.slice(maxStart,maxStart+maxLen).filter(p=>p.voiced).map(p=>p.f0);
+  const pitchStab=segPitches.length>2?clamp(Math.round(100-cv(segPitches)*120),0,100):50;
+  const breathSupport=Math.round(clamp(durationSec/8*100,0,100)*0.4+clamp(100+decayRate*30,0,100)*0.3+pitchStab*0.3);
+  return{durationSec:+durationSec.toFixed(2),pitchStability:pitchStab,decayRate,breathSupport:clamp(breathSupport,0,100)};
+}
+
+// ══════════════════════════════════════════
+//  5. METRICS
+// ══════════════════════════════════════════
+function extractMetrics(rawCh, sr, duration, track) {
+  const N=rawCh.length;
+  const frameLen=Math.floor(sr*0.05);
+  const rmsF=[];
+  for(let i=0;i+frameLen<N;i+=frameLen){let s=0;for(let j=i;j<i+frameLen;j++)s+=rawCh[j]*rawCh[j];rmsF.push(Math.sqrt(s/frameLen));}
+  const avgR=rmsF.reduce((a,b)=>a+b,0)/rmsF.length, maxR=Math.max(...rmsF);
+  const dr=maxR>0?clamp(20*Math.log10(maxR/(avgR+1e-9)),0,40):0;
+  const rmsCV=avgR>0?std(rmsF)/avgR:1;
+  const silThr=avgR*0.12, silR=rmsF.filter(v=>v<silThr).length/rmsF.length;
+  const bGaps=[];let inS=false,sS=0;
+  for(let i=0;i<rmsF.length;i++){if(!inS&&rmsF[i]<silThr){inS=true;sS=i;}else if(inS&&rmsF[i]>=silThr){bGaps.push(i-sS);inS=false;}}
+  const bgCV=bGaps.length>2?cv(bGaps):0.5;
+  const fsz=4096,ws=Math.floor(N*0.25),raw2=rawCh.slice(ws,ws+fsz);
+  const win=new Float32Array(fsz);
+  for(let i=0;i<fsz;i++)win[i]=(raw2[i]||0)*0.5*(1-Math.cos(2*Math.PI*i/(fsz-1)));
+  const nb=256,step=Math.max(1,Math.floor(fsz/512));let cnt=0;for(let n=0;n<fsz;n+=step)cnt++;
+  const mag=new Float32Array(nb);
+  for(let k=0;k<nb;k++){let re=0,im=0;for(let n=0;n<fsz;n+=step){const a=-2*Math.PI*k*n/fsz;re+=win[n]*Math.cos(a);im+=win[n]*Math.sin(a);}mag[k]=Math.sqrt(re*re+im*im)/cnt;}
+  const bHz=sr/fsz;
+  const bE=bndE(mag,0,Math.min(Math.floor(250/bHz),nb-1));
+  const mE=bndE(mag,Math.floor(250/bHz),Math.min(Math.floor(2000/bHz),nb-1));
+  const hE=bndE(mag,Math.floor(2000/bHz),Math.min(Math.floor(8000/bHz),nb-1));
+  const tE=bE+mE+hE+1e-9;
+  let wS=0,tM=0;for(let k=0;k<nb;k++){wS+=k*bHz*mag[k];tM+=mag[k];}
+  const sc=tM>0?wS/tM:1500;
+  const voicedHz=track.filter(p=>p.voiced&&p.f0>0).map(p=>p.f0);
+  const pitchCV_=voicedHz.length>3?cv(voicedHz):0.6;
+  let zcr=0;for(let i=1;i<N;i++)if((rawCh[i]>=0)!==(rawCh[i-1]>=0))zcr++;
+  // 키 추정 + 포르타멘토 제외 이탈
+  let deviations=0,avgCentDev=0,estimatedKey=-1,estimatedMinor=false;
+  const voicedFrames=track.filter(p=>p.voiced&&p.f0>0);
+  if(voicedFrames.length>8){
+    const chroma=new Array(12).fill(0);
+    voicedFrames.forEach(p=>{const midi=12*Math.log2(p.f0/440)+69;const pc=((Math.round(midi)%12)+12)%12;chroma[pc]+=(p.rms||1);});
+    const majP=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+    const minP=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+    let bk=0,bs=-Infinity,bm=false;
+    for(let r=0;r<12;r++){let sM=0,sN=0;for(let i=0;i<12;i++){sM+=majP[i]*chroma[(r+i)%12];sN+=minP[i]*chroma[(r+i)%12];}if(sM>bs){bs=sM;bk=r;bm=false;}if(sN>bs){bs=sN;bk=r;bm=true;}}
+    estimatedKey=bk;estimatedMinor=bm;
+    const scaleSteps=bm?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+    const centData=voicedFrames.map((p,i)=>{
+      const midi=12*Math.log2(p.f0/440)+69,mf=((midi%12)+12)%12;
+      let minD=50;scaleSteps.forEach(s=>{const pc=(bk+s)%12;const d=Math.abs((((mf-pc+6+12)%12)-6)*100);if(d<minD)minD=d;});
+      let vel=0;if(i>0){const pm=12*Math.log2(voicedFrames[i-1].f0/440)+69;vel=Math.abs((midi-pm)*100);}
+      return{dist:minD,glide:vel>100};
+    });
+    avgCentDev=centData.reduce((a,b)=>a+b.dist,0)/centData.length;
+    const stable=centData.filter(c=>!c.glide);
+    deviations=stable.length>0?stable.filter(c=>c.dist>35).length/stable.length:0;
+  }
+  // ── 배음 풍부도 분석 (개선판) ──
+  let harmonicRichness = 0, harmonicProfile = [];
+  const medF0 = voicedHz.length > 4 ? voicedHz.slice().sort((a,b)=>a-b)[Math.floor(voicedHz.length*0.5)] : 0;
+  if (medF0 > 50 && medF0 < 1200) {
+    const hfsz = 8192;
+    const hbHz = sr / hfsz;
+    // hnb를 sr/2까지 — 고배음 완전 커버
+    const hnb = Math.floor(sr / 2 / hbHz);
+
+    // 유성음 구간 중 에너지 높은 5곳을 골라 평균 — 단일 구간 의존 탈피
+    const frameLen2 = Math.floor(sr * 0.05);
+    const voicedSegs = [];
+    track.forEach((p, i) => {
+      if (!p.voiced || p.f0 <= 0) return;
+      const start = i * frameLen2;
+      if (start + hfsz > N) return;
+      let rms = 0;
+      for (let j = start; j < start + frameLen2; j++) rms += rawCh[j]*rawCh[j];
+      voicedSegs.push({ start, rms: Math.sqrt(rms/frameLen2) });
+    });
+    // RMS 높은 순으로 최대 5구간 선택
+    voicedSegs.sort((a,b) => b.rms - a.rms);
+    const picks = voicedSegs.slice(0, 5);
+
+    if (picks.length > 0) {
+      // Goertzel 알고리즘 — 특정 주파수만 정확하게 계산, 전체 FFT보다 훨씬 빠르고 정확
+      function goertzel(samples, targetHz, sampleRate) {
+        const N = samples.length;
+        const k = targetHz * N / sampleRate;
+        const w = 2 * Math.PI * k / N;
+        const coeff = 2 * Math.cos(w);
+        let s0=0, s1=0, s2=0;
+        for (let i=0; i<N; i++) { s0 = samples[i] + coeff*s1 - s2; s2=s1; s1=s0; }
+        return Math.sqrt(s1*s1 + s2*s2 - s1*s2*coeff) / N;
+      }
+
+      const harmonicSum = new Array(8).fill(0);
+      let validPicks = 0;
+      picks.forEach(({ start }) => {
+        const hraw = rawCh.slice(start, start + hfsz);
+        // Hann 윈도우 적용
+        const hwin = new Float32Array(hfsz);
+        for (let i=0; i<hfsz; i++) hwin[i] = (hraw[i]||0) * 0.5*(1-Math.cos(2*Math.PI*i/(hfsz-1)));
+
+        let hasF0 = false;
+        for (let h=1; h<=8; h++) {
+          const targetHz = medF0 * h;
+          if (targetHz > sr/2 - 100) break;
+          const energy = goertzel(hwin, targetHz, sr);
+          harmonicSum[h-1] += energy;
+          if (h===1 && energy > 0) hasF0 = true;
+        }
+        if (hasF0) validPicks++;
+      });
+
+      if (validPicks > 0) {
+        const harmonics = harmonicSum.map(v => v / validPicks);
+        const totalEnergy = harmonics.reduce((a,b)=>a+b,0) || 0.0001;
+
+        // ── 핵심 개선 ──
+        // 기음 대비 비율이 아닌 "전체 배음 에너지 중 3~6배음 비중"으로 측정
+        // 흉성: 3~6배음이 골고루 강함 → 비중 높음 → 풍부함
+        // 팔세토: 1~2배음 집중, 3배음 이상 급락 → 비중 낮음 → 투명함
+        const upperHarmonics = harmonics.slice(2,6).reduce((a,b)=>a+b,0); // 3~6배음
+        const lowerHarmonics = harmonics.slice(0,2).reduce((a,b)=>a+b,0); // 1~2배음 (기음+2배음)
+
+        // 상위 배음 비중 (0~1)
+        const upperRatio = upperHarmonics / totalEnergy;
+
+        // 추가로 배음 분포의 완만함(rolloff)도 반영
+        // 흉성은 고배음까지 에너지가 유지됨 — 팔세토는 급격히 떨어짐
+        const rolloff = harmonics.length >= 4
+          ? clamp((harmonics[2]||0) / (harmonics[1]||0.0001), 0, 1) // 3배음/2배음 비율
+          : 0;
+
+        harmonicRichness = clamp(Math.round(upperRatio * 130 + rolloff * 30), 0, 100);
+        harmonicProfile = harmonics.map(e => +(e/totalEnergy*100).toFixed(1)); // 전체 대비 % 로 표시
+      }
+    }
+  }
+
+  return{
+    duration:+duration.toFixed(2),sampleRate:sr,avgRMS:+avgR.toFixed(5),maxRMS:+maxR.toFixed(5),
+    dynamicRange:+dr.toFixed(1),rmsCV:+clamp(rmsCV,0,2).toFixed(4),
+    silenceRatio:+(silR*100).toFixed(1),breathGapCount:bGaps.length,breathGapCV:+clamp(bgCV,0,2).toFixed(4),
+    bassRatio:+(bE/tE*100).toFixed(1),midRatio:+(mE/tE*100).toFixed(1),highRatio:+(hE/tE*100).toFixed(1),
+    spectralCentroid:+sc.toFixed(0),pitchCV:+clamp(pitchCV_,0,2).toFixed(4),
+    voicedCount:voicedFrames.length,pitchDeviation:+deviations.toFixed(3),avgCentDev:+avgCentDev.toFixed(1),
+    zcrRate:+(zcr/duration).toFixed(0),estimatedKey,estimatedMinor,
+    harmonicRichness, harmonicProfile, medF0:+medF0.toFixed(1),
+  };
+}
+
+// ══════════════════════════════════════════
+//  6. SCORES
+// ══════════════════════════════════════════
+function computeScores(m, track, vib, lt) {
+  let pitch=100;
+  if(m.voicedCount<8){pitch=45;}
+  else{
+    // avgCentDev: 평균 음정 편차(센트) 기반 감점 완화 — 1.5배로 조정
+    pitch=clamp(Math.round(100-m.avgCentDev*1.5),30,100);
+    // pitchDeviation: 이탈률 기반 — 낮을수록 보너스, 높을수록 감점
+    const devPct=m.pitchDeviation; // 0.0~1.0
+    if(devPct<=0.05){pitch=clamp(pitch+8,30,100);}       // 5% 이하: +8 보너스
+    else if(devPct<=0.10){pitch=clamp(pitch+4,30,100);}  // 10% 이하: +4 보너스
+    else if(devPct<=0.15){/* 감점 없음 */}
+    else{pitch-=clamp(Math.round((devPct-0.15)*80),0,35);} // 15% 초과부터 감점
+    pitch=clamp(pitch,30,100);
+  }
+  let breathing=lt.breathSupport>0?clamp(lt.breathSupport,30,100):50;
+  if(m.silenceRatio<3)breathing=clamp(breathing-15,30,100);
+  if(m.silenceRatio>35)breathing=clamp(breathing-10,30,100);
+  if(m.breathGapCV>1.0)breathing=clamp(breathing-7,30,100);
+  let volume=100;
+  if(m.rmsCV<0.04)volume-=6;else volume-=clamp(Math.round((m.rmsCV-0.04)*28),0,30);
+  if(m.dynamicRange<4)volume-=20;else if(m.dynamicRange<7)volume-=8;else if(m.dynamicRange>30)volume-=6;
+  volume=clamp(Math.round(volume),30,100);
+  let timbre=100;
+  const sc2=m.spectralCentroid;
+  if(sc2<600)timbre-=25;else if(sc2<1000)timbre-=12;else if(sc2>5000)timbre-=18;else if(sc2>4000)timbre-=7;
+  if(m.midRatio<30)timbre-=16;else if(m.midRatio<45)timbre-=7;
+  if(m.bassRatio>60)timbre-=10;if(m.highRatio>50)timbre-=8;
+  // 배음 풍부도 살짝 반영 (음색 90% + 배음 10%)
+  if(m.harmonicRichness>0){
+    timbre=clamp(Math.round(timbre*0.9+m.harmonicRichness*0.1),30,100);
+  }
+  timbre=clamp(Math.round(timbre),30,100);
+  let longTone=30;
+  if(lt.durationSec>=1){longTone=clamp(Math.round(clamp(lt.durationSec/8*65,0,65)+lt.pitchStability*0.35),30,100);}
+  let vibratoScore=50;
+  if(vib.detected){
+    const rs=(vib.rate>=4.5&&vib.rate<=7.0)?95:(vib.rate>=3.5&&vib.rate<=8.5)?75:55;
+    const ds=(vib.depth>=0.25&&vib.depth<=1.3)?95:(vib.depth>=0.10&&vib.depth<=2.0)?72:52;
+    vibratoScore=Math.round(rs*0.5+ds*0.5);
+  }
+  const total=clamp(Math.round(pitch*0.30+breathing*0.20+volume*0.13+timbre*0.13+longTone*0.14+vibratoScore*0.10),30,100);
+  const grade=total>=93?'S':total>=87?'A+':total>=80?'A':total>=72?'B+':total>=64?'B':total>=54?'C':'D';
+  const comment=total>=93?'프로급 실력입니다 🎤':total>=87?'매우 뛰어난 보컬':total>=80?'탄탄한 실력':total>=72?'좋은 잠재력':total>=64?'기초가 잡혀가고 있어요':total>=54?'꾸준한 연습이 필요합니다':'기초부터 다시 다져보세요';
+  return{total,grade,comment,pitch,breathing,volume,timbre,longTone,vibratoScore};
+}
+
+// ══════════════════════════════════════════
+//  7. ARTIST COMPARISON
+// ══════════════════════════════════════════
+function compareArtists(m, s, vib, lt, targets) {
+  const user={
+    pitchStab:s.pitch, dynamicRange:clamp(m.dynamicRange/40*100,0,100),
+    breathSupport:s.breathing, vibrato:vib.detected?clamp(vib.depth*60,0,100):5,
+    brightness:clamp(m.spectralCentroid/5000*100,0,100), midRatio:clamp(m.midRatio,0,100),
+    longTone:s.longTone, rhythmStab:clamp(100-m.rmsCV*30,28,100),
+    harmonicRichness: m.harmonicRichness || 0,
+  };
+  const tNames={pitchStab:'음정 안정성',dynamicRange:'다이나믹',breathSupport:'호흡 지지력',vibrato:'비브라토',brightness:'음색 밝기',midRatio:'중음역 비중',longTone:'롱톤 유지력',rhythmStab:'리듬 안정성',harmonicRichness:'배음 풍부도'};
+  return ARTISTS.filter(a=>targets.includes(a.id)).map(artist=>{
+    const w=artist.weights;
+    let wDiff=0,wTotal=0;const diffs={};
+    Object.keys(w).forEach(k=>{const d=Math.abs((user[k]||50)-(artist.traits[k]||50));wDiff+=d*w[k];wTotal+=w[k];diffs[k]={user:Math.round(user[k]||50),artist:artist.traits[k],diff:d,name:tNames[k]||k};});
+    const similarity=clamp(Math.round(100-wDiff/wTotal),0,100);
+    const sorted=Object.entries(diffs).sort((a,b)=>b[1].diff-a[1].diff);
+    const msgs={
+      pitchStab:{h:'음정이 안정적입니다.',l:artist.name+'의 핵심은 정확한 음정 — 이탈 타임라인을 참고해 집중 연습하세요.'},
+      dynamicRange:{h:'다이나믹이 있습니다.',l:'강약 대비가 부족합니다. 클라이맥스와 조용한 구간의 차이를 크게 만들어보세요.'},
+      breathSupport:{h:'호흡 지지력이 좋습니다.',l:'롱톤 향상이 필요합니다. 복식호흡 훈련을 꾸준히 해주세요.'},
+      vibrato:{h:'비브라토가 풍부합니다.',l:artist.name+'처럼 비브라토를 구사하려면 긴 음에서 배의 진동을 느끼는 훈련이 필요합니다.'},
+      brightness:{h:'음색이 밝습니다.',l:'밝은 음색을 위해 연구개를 올리는 발성을 연습해보세요.'},
+      longTone:{h:'롱톤이 잘 됩니다.',l:'롱톤 훈련이 필요합니다. 한 음을 8박 이상 안정적으로 유지하는 연습을 해보세요.'},
+      rhythmStab:{h:'리듬이 안정적입니다.',l:'박자 안정성 향상이 필요합니다. 메트로놈 연습을 권장합니다.'},
+      harmonicRichness:{h:'배음이 풍부해 울림 있는 음색입니다.',l:'공명강(흉성·두성)을 더 활용하는 발성 훈련으로 배음을 풍부하게 만들어보세요.'},
+    };
+    const gaps=sorted.slice(0,3).map(([k,d])=>{const msg=msgs[k];return{name:d.name,user:d.user,artist:d.artist,text:msg?(d.user>=d.artist?msg.h:msg.l):''};});
+    return{artist,similarity,diffs,gaps,user};
+  }).sort((a,b)=>b.similarity-a.similarity);
+}
+
+// ══════════════════════════════════════════
+//  8. AI FEEDBACK
+// ══════════════════════════════════════════
+async function getFeedback(scores, metrics, vib, range, lt, cmpData) {
+  const top = cmpData[0];
+  const prompt = `전문 보컬 코치로서 아래 실측 보컬 분석 데이터를 바탕으로 구체적 피드백을 JSON으로 주세요.
+
+[점수] 음정안정성:${scores.pitch} 호흡:${scores.breathing} 음량:${scores.volume} 음색:${scores.timbre} 롱톤:${scores.longTone} 비브라토:${scores.vibratoScore} 종합:${scores.total}(${scores.grade})
+
+[측정값]
+- 파일:${metrics.duration}초, 다이나믹:${metrics.dynamicRange}dB
+- 음정이탈율:${(metrics.pitchDeviation*100).toFixed(1)}% (전체 유성구간 대비)
+- 무음비율:${metrics.silenceRatio}%, 호흡횟수:${metrics.breathGapCount}
+- 비브라토: ${vib.detected?`감지됨 (${vib.rate}Hz, 깊이${vib.depth}반음)`:'감지 안됨'}
+- 음역대: ${hzToNote(range.low)}(${range.low?.toFixed(0)}Hz) ~ ${hzToNote(range.high)}(${range.high?.toFixed(0)}Hz), 폭:${range.span}반음
+- 롱톤: 최장${lt.durationSec}초, 음정유지${lt.pitchStability}점, 호흡지지${lt.breathSupport}점
+- 주파수: 저음${metrics.bassRatio}% 중음${metrics.midRatio}% 고음${metrics.highRatio}%
+- 가장 유사한 아티스트: ${top?.artist.name||'없음'}(${top?.similarity||0}%)
+
+보컬 연습생이 실제로 활용할 수 있도록 구체적이고 실용적으로 작성하세요.
+JSON만 출력(마크다운 없이):
+{"items":[{"type":"good","text":"잘된점1 — 수치 언급하며 구체적으로"},{"type":"good","text":"잘된점2"},{"type":"improve","text":"개선점1 — 어느 수치가 왜 문제인지"},{"type":"improve","text":"개선점2"},{"type":"tip","text":"연습방법1 — 구체적 훈련법"},{"type":"tip","text":"연습방법2"}]}`;
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:900, messages:[{role:'user',content:prompt}] })
+    });
+    const d = await r.json();
+    const t = d.content.map(b=>b.text||'').join('');
+    return JSON.parse(t.replace(/```json|```/g,'').trim()).items;
+  } catch(e) {
+    return localFeedback(scores, metrics, vib, range, lt, top);
+  }
+}
+
+function localFeedback(s, m, vib, range, lt, top) {
+  const out = [];
+  if (s.pitch >= 75) out.push({type:'good', text:`음정 안정성 ${s.pitch}점 — 이탈율 ${(m.pitchDeviation*100).toFixed(1)}%로 안정적입니다.`});
+  if (lt.durationSec >= 4) out.push({type:'good', text:`롱톤 최장 ${lt.durationSec}초 유지 — 호흡 지지력이 좋습니다.`});
+  if (out.length === 0) out.push({type:'good', text:`${m.duration}초 노래를 완성했습니다. 분석 데이터를 참고해 꾸준히 연습해보세요.`});
+  if (s.pitch < 70) out.push({type:'improve', text:`음정 이탈율 ${(m.pitchDeviation*100).toFixed(1)}% — 타임라인에서 붉은 구간을 확인해 집중 연습하세요.`});
+  if (lt.durationSec < 3) out.push({type:'improve', text:`롱톤 최장 ${lt.durationSec}초로 짧습니다. 복식호흡 훈련이 필요합니다.`});
+  if (top) out.push({type:'tip', text:`${top.artist.name}(${top.similarity}% 유사) — ${top.artist.sub} 특성을 참고해 연습해보세요.`});
+  out.push({type:'tip', text:'Vocal Pitch Monitor 앱으로 실시간 음정 그래프를 보며 연습하면 이탈 구간을 즉시 파악할 수 있습니다.'});
+  return out;
+}
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function renderResults(audioBuf, track, metrics, scores, vib, range, lt, cmpData, feedback) {
+  document.getElementById('ld').classList.remove('on');
+  document.getElementById('res').classList.add('on');
+
+  // Waveform
+  drawWaveform(audioBuf);
+
+  // Pitch Timeline
+  drawPitchTimeline(track, metrics);
+
+  // Total
+  document.getElementById('tNum').textContent = scores.total;
+  document.getElementById('tGrade').textContent = scores.grade + ' — ' + scores.comment;
+
+  // Sub scores
+  const cats = [
+    {n:'음정 안정성',e:'🎵',v:scores.pitch,    c:'var(--c2)',    r:`평균편차 ${metrics.avgCentDev}¢ · 이탈율 ${(metrics.pitchDeviation*100).toFixed(1)}%`},
+    {n:'호흡 지지력',e:'🫁',v:scores.breathing,c:'var(--cyan)',  r:`롱톤 ${lt.durationSec}s · 무음 ${metrics.silenceRatio}%`},
+    {n:'음량 조절',  e:'🔊',v:scores.volume,   c:'var(--green)', r:`다이나믹 ${metrics.dynamicRange}dB · rmsCV ${metrics.rmsCV}`},
+    {n:'음색 풍부함',e:'🎨',v:scores.timbre,   c:'var(--yellow)',r:`중음 ${metrics.midRatio}% · SC ${metrics.spectralCentroid}Hz`},
+    {n:'롱톤 유지력',e:'🎼',v:scores.longTone, c:'var(--purple)', r:`최장 ${lt.durationSec}s · 음정유지 ${lt.pitchStability}점`},
+    {n:'비브라토',   e:'〰️',v:scores.vibratoScore,c:'var(--orange)',r:vib.detected?`${vib.rate}Hz · 깊이 ${vib.depth}반음`:'감지 안됨'},
+  ];
+  const sg = document.getElementById('sg');
+  sg.innerHTML = '';
+  cats.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'sc';
+    el.innerHTML = `<div class="sc-l">${c.n}<span>${c.e}</span></div><div class="sc-n" style="color:${c.c}">${c.v}</div><div class="sc-r">${c.r}</div><div class="sc-bar"><div class="sc-fill" style="background:${c.c}"></div></div>`;
+    sg.appendChild(el);
+    setTimeout(() => el.querySelector('.sc-fill').style.width = c.v + '%', 100);
+  });
+
+  // Vocal Range
+  const minHz = 65, maxHz = 1047;
+  const logRange = Math.log2(maxHz/minHz);
+  const lowPct  = range.low  > 0 ? clamp((Math.log2(range.low /minHz)/logRange)*100, 0, 100) : 0;
+  const highPct = range.high > 0 ? clamp((Math.log2(range.high/minHz)/logRange)*100, 0, 100) : 0;
+  const fill = document.getElementById('rangeFill');
+  fill.style.left  = lowPct + '%';
+  fill.style.width = Math.max(1, highPct - lowPct) + '%';
+  document.getElementById('rLow').textContent  = range.low  > 0 ? hzToNote(range.low)  + ` (${range.low.toFixed(0)}Hz)` : '—';
+  document.getElementById('rHigh').textContent = range.high > 0 ? hzToNote(range.high) + ` (${range.high.toFixed(0)}Hz)` : '—';
+  document.getElementById('rMid').textContent  = range.mean > 0 ? hzToNote(range.mean) : '—';
+  document.getElementById('rSpan').textContent = range.span > 0 ? range.span + '반음' : '—';
+
+  // Vibrato
+  document.getElementById('vibDetected').textContent = vib.detected ? '✅ 감지됨' : '❌ 없음';
+  document.getElementById('vibDetected').style.color = vib.detected ? 'var(--green)' : 'var(--muted)';
+  document.getElementById('vibRate').textContent  = vib.detected ? vib.rate + ' Hz' : '—';
+  document.getElementById('vibDepth').textContent = vib.detected ? vib.depth + ' 반음' : '—';
+  drawVibratoWave(vib);
+  const vibNote = vib.detected
+    ? (vib.rate >= 4.5 && vib.rate <= 7 ? `✅ 속도 ${vib.rate}Hz — 이상적인 비브라토 범위(4.5~7Hz)입니다.` : `⚠️ 속도 ${vib.rate}Hz — 이상적 범위(4.5~7Hz)를 벗어났습니다.`)
+    : '비브라토가 감지되지 않았습니다. 발성이 직선형이거나 음원이 짧을 수 있습니다.';
+  document.getElementById('vibNote').textContent = vibNote;
+
+  // Long Tone
+  document.getElementById('ltDuration').textContent   = lt.durationSec + '초';
+  document.getElementById('ltDuration').style.color   = lt.durationSec >= 5 ? 'var(--green)' : lt.durationSec >= 3 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('ltDesc').textContent = lt.durationSec >= 6 ? '탁월한 롱톤 유지력입니다.' : lt.durationSec >= 4 ? '양호한 수준입니다.' : lt.durationSec >= 2 ? '연습이 필요합니다.' : '호흡 훈련이 부족합니다.';
+  const decayAbs = Math.abs(lt.decayRate);
+  document.getElementById('ltDecay').textContent = lt.decayRate !== 0 ? (lt.decayRate * 10).toFixed(1) + ' dB/s' : '—';
+  document.getElementById('ltDecay').style.color = decayAbs < 0.5 ? 'var(--green)' : decayAbs < 1.2 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('ltDecayDesc').textContent = decayAbs < 0.5 ? '음량이 매우 안정적으로 유지됩니다.' : decayAbs < 1.2 ? '약간의 음량 감쇄가 있습니다.' : '호흡 소진이 빠릅니다. 복식호흡 훈련 필요.';
+  document.getElementById('ltPitch').textContent = lt.pitchStability + '점';
+  document.getElementById('ltPitch').style.color = lt.pitchStability >= 75 ? 'var(--green)' : lt.pitchStability >= 55 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('ltPitchDesc').textContent = lt.pitchStability >= 75 ? '롱톤 중 음정이 매우 안정적입니다.' : lt.pitchStability >= 55 ? '약간 흔들림이 있습니다.' : '롱톤 중 음정 유지가 어렵습니다.';
+  document.getElementById('ltBreath').textContent = lt.breathSupport + '점';
+  document.getElementById('ltBreath').style.color = lt.breathSupport >= 70 ? 'var(--green)' : lt.breathSupport >= 50 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('ltBreathDesc').textContent = lt.breathSupport >= 70 ? '호흡 지지력이 좋습니다.' : lt.breathSupport >= 50 ? '보통 수준입니다.' : '복식호흡과 코어 근육 훈련이 필요합니다.';
+
+  // Artist Compare
+  renderCompare(cmpData);
+
+  // Harmonic
+  renderHarmonic(metrics);
+
+  // Graph modal + click events
+  initGraphModal();
+  attachCanvasClicks(audioBuf, track, metrics, vib);
+
+  // Feedback
+  const fl = document.getElementById('fbList');
+  fl.innerHTML = '';
+  feedback.forEach(fb => {
+    const map = {good:'잘함', improve:'개선', tip:'팁'};
+    const cls = {good:'tg', improve:'ti', tip:'tt'};
+    const el = document.createElement('div');
+    el.className = 'fb-item';
+    el.innerHTML = `<div class="fb-type ${cls[fb.type]}">${map[fb.type]}</div><div class="fb-txt">${fb.text}</div>`;
+    fl.appendChild(el);
+  });
+
+  // Raw Metrics
+  const mg = document.getElementById('metGrid');
+  mg.innerHTML = '';
+  const KEY_LABELS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const keyDisplay = metrics.estimatedKey >= 0
+    ? KEY_LABELS[metrics.estimatedKey] + (metrics.estimatedMinor ? ' minor' : ' major')
+    : '—';
+  [['길이',metrics.duration+'s'],['샘플레이트',(metrics.sampleRate/1000).toFixed(1)+'kHz'],
+   ['추정 키',keyDisplay],['평균 센트편차',metrics.avgCentDev+'¢'],
+   ['이탈율(스케일기준)',(metrics.pitchDeviation*100).toFixed(1)+'%'],
+   ['다이나믹',metrics.dynamicRange+'dB'],['무음비율',metrics.silenceRatio+'%'],
+   ['호흡횟수',metrics.breathGapCount+'회'],['저음역',metrics.bassRatio+'%'],
+   ['중음역',metrics.midRatio+'%'],['고음역',metrics.highRatio+'%'],
+   ['SC',metrics.spectralCentroid+'Hz'],['ZCR',metrics.zcrRate+'/s'],
+  ].forEach(([k,v])=>{
+    const el=document.createElement('div'); el.className='met-item';
+    el.innerHTML=`<div class="met-k">${k}</div><div class="met-v">${v}</div>`;
+    mg.appendChild(el);
+  });
+}
+
+function renderCompare(cmpData) {
+  const cl = document.getElementById('cmpList');
+  cl.innerHTML = '';
+  cmpData.forEach((d, i) => {
+    const a = d.artist;
+    const rc = i===0?'r1':i===1?'r2':i===2?'r3':'';
+    const traitBars = Object.entries(d.diffs).map(([k,v]) => `
+      <div class="tr">
+        <div class="tr-nm">${v.name} <span style="color:${a.color}">${v.artist}</span>/<span style="color:var(--c2)">${v.user}</span></div>
+        <div class="tw"><div class="ta" style="width:${v.artist}%;background:${a.color}"></div><div class="tu" style="width:${v.user}%;background:var(--c2)"></div></div>
+      </div>`).join('');
+    const gapItems = d.gaps.filter(g=>g.text).map(g=>`<div class="gap-it"><span>→</span><span>${g.text}</span></div>`).join('');
+    const el = document.createElement('div'); el.className='ar';
+    el.innerHTML = `
+      <div class="ar-hdr" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div class="ar-l">
+          <div class="ar-rank ${rc}">#${i+1}</div>
+          <div><div class="ar-nm" style="color:${a.color}">${a.name}</div><div class="ar-tg">${a.genre} · ${a.sub}</div></div>
+        </div>
+        <div><div class="ar-sim" style="color:${a.color}">${d.similarity}<span style="font-size:16px;color:var(--muted)">%</span></div><div class="ar-slbl">창법 유사도</div></div>
+      </div>
+      <div class="ar-body">
+        <div style="display:flex;gap:12px;margin:12px 0 8px;font-size:10px;">
+          <span style="display:flex;align-items:center;gap:4px;color:var(--muted)"><span style="width:8px;height:4px;background:${a.color};opacity:.5;border-radius:1px;display:inline-block"></span>${a.name}</span>
+          <span style="display:flex;align-items:center;gap:4px;color:var(--muted)"><span style="width:8px;height:4px;background:var(--c2);border-radius:1px;display:inline-block"></span>내 측정값</span>
+        </div>
+        <div class="tg">${traitBars}</div>
+        <div class="gap-box"><div class="gap-ttl">이 아티스트처럼 되려면</div><div>${gapItems||'<div class="gap-it"><span>→</span><span>이미 창법 스타일이 잘 맞습니다!</span></div>'}</div></div>
+      </div>`;
+    cl.appendChild(el);
+  });
+  // open top
+  cl.querySelector('.ar-body')?.classList.add('open');
+}
+
+// ══════════════════════════════════════════
+//  CANVAS DRAWING
+// ══════════════════════════════════════════
+function drawWaveform(buf) {
+  const canvas = document.getElementById('wfC');
+  drawWaveformOnCanvas(canvas, buf);
+}
+function drawWaveformOnCanvas(canvas, buf) {
+  setupCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  const data = buf.getChannelData(0);
+  const step = Math.ceil(data.length / W);
+  const mid  = H / 2;
+  const g = ctx.createLinearGradient(0,0,W,0);
+  g.addColorStop(0,'#5b7fff'); g.addColorStop(.5,'#b57bff'); g.addColorStop(1,'#3ddc84');
+  ctx.strokeStyle = g; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x=0; x<W; x++) {
+    let mn=1, mx=-1;
+    for(let j=0;j<step;j++){const v=data[x*step+j]||0;if(v<mn)mn=v;if(v>mx)mx=v;}
+    ctx.moveTo(x, mid+mn*mid*.95);
+    ctx.lineTo(x, mid+mx*mid*.95);
+  }
+  ctx.stroke();
+}
+
+function drawPitchTimeline(track, metrics) {
+  const canvas = document.getElementById('ptC');
+  drawPitchTimelineOnCanvas(canvas, track, metrics);
+}
+function drawPitchTimelineOnCanvas(canvas, track, metrics) {
+  setupCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+
+  const totalDur = track[track.length-1]?.t || 1;
+  const voiced = track.filter(p=>p.voiced&&p.f0>0);
+
+  // 유성음 너무 적으면 안내
+  if (voiced.length < 5) {
+    ctx.fillStyle = '#3d4a66';
+    ctx.font = '13px Noto Sans KR';
+    ctx.textAlign = 'center';
+    ctx.fillText('유성음 구간이 너무 짧습니다. 10초 이상 녹음을 권장합니다.', W/2, H/2+4);
+    document.getElementById('ptInfo')?.setAttribute('data-txt', '음정 분석을 위해 10초 이상 노래해 주세요.');
+    if(document.getElementById('ptInfo')) document.getElementById('ptInfo').textContent = '음정 분석을 위해 10초 이상 노래해 주세요.';
+    return;
+  }
+
+  // 이상치 제거: 20~80 퍼센타일 사이 값으로 중앙음 계산
+  const pitches = voiced.map(p=>p.f0);
+  const sortedP = [...pitches].sort((a,b)=>a-b);
+  const p20 = sortedP[Math.floor(sortedP.length*0.20)];
+  const p80 = sortedP[Math.floor(sortedP.length*0.80)];
+  const trimmed = pitches.filter(f=>f>=p20&&f<=p80);
+  const medPitch = median(trimmed.length > 0 ? trimmed : pitches);
+  const medSemi  = 12*Math.log2(medPitch/440);
+
+  // Y range
+  const semiRange = 20; // ±10 semitones (더 확대해서 잘 보이게)
+  const semiToY = (semi) => H/2 - ((semi - medSemi) / semiRange) * (H-10);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,.05)';
+  ctx.lineWidth = 1;
+  for (let s = -10; s <= 10; s += 5) {
+    const y = semiToY(medSemi + s);
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+  // Center line (기준음)
+  ctx.strokeStyle = 'rgba(255,255,255,.15)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke();
+
+  // ── 키 추정 (시각화용) ──
+  const chromaViz = new Array(12).fill(0);
+  voiced.forEach(p => {
+    const midi = 12*Math.log2(p.f0/440)+69;
+    const pc = ((Math.round(midi) % 12) + 12) % 12;
+    chromaViz[pc] += (p.rms || 1);
+  });
+  const majP2 = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const minP2 = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  let vizKey=0, vizKeyScore=-Infinity, vizMinor=false;
+  for (let r=0; r<12; r++) {
+    let sM=0, sN=0;
+    for (let i=0;i<12;i++){ sM+=majP2[i]*chromaViz[(r+i)%12]; sN+=minP2[i]*chromaViz[(r+i)%12]; }
+    if (sM>vizKeyScore) { vizKeyScore=sM; vizKey=r; vizMinor=false; }
+    if (sN>vizKeyScore) { vizKeyScore=sN; vizKey=r; vizMinor=true; }
+  }
+  const vizScale = (vizMinor ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11]).map(s=>(vizKey+s)%12);
+
+  // ── 이전 프레임과 비교해 이동 속도 계산 (포르타멘토) ──
+  const prevF0Map = new Map();
+  let lastVoiced = null;
+  track.forEach(p => {
+    prevF0Map.set(p.t, lastVoiced ? lastVoiced.f0 : 0);
+    if (p.voiced) lastVoiced = p;
+  });
+
+  // Draw pitch frames — 키 기반 스케일 이탈 판정
+  const barW = Math.max(2, W / track.length + 0.5);
+  track.forEach((p) => {
+    const x = (p.t / totalDur) * W;
+
+    if (!p.voiced) {
+      ctx.fillStyle = 'rgba(255,201,77,.18)';
+      ctx.fillRect(x, H-4, barW, 4);
+      return;
+    }
+
+    const midi = 12 * Math.log2(p.f0 / 440) + 69;
+    const midiFloat = ((midi % 12) + 12) % 12;
+    const yPos = clamp(H/2 - ((midi - (medSemi + 69)) / semiRange) * (H-10), 2, H-8);
+
+    // 스케일 내 최소 센트 거리
+    let minDist = 50;
+    vizScale.forEach(pc => {
+      const diff = ((midiFloat - pc + 6.0 + 12) % 12) - 6.0;
+      if (Math.abs(diff*100) < minDist) minDist = Math.abs(diff*100);
+    });
+
+    // 이동 속도 (포르타멘토 = 빠른 이동)
+    const prevF = prevF0Map.get(p.t) || 0;
+    const velocity = prevF > 0 ? Math.abs((midi - (12*Math.log2(prevF/440)+69))*100) : 0;
+    const isGlide = velocity > 100;
+
+    let color, h;
+    if (isGlide) {
+      color = 'rgba(91,127,255,.8)'; h = 4; // 포르타멘토 — 파란색
+    } else if (minDist < 20) {
+      color = '#3ddc84'; h = 5; // 안정
+    } else if (minDist < 35) {
+      color = '#ffc94d'; h = 5; // 주의
+    } else {
+      color = '#ff4f6e'; h = 5; // 이탈
+    }
+
+    ctx.fillStyle = color;
+    ctx.fillRect(x, yPos - Math.floor(h/2), barW, h);
+
+    // 음이름 표시
+    if (Math.random() < 0.025 && minDist < 20 && !isGlide) {
+      ctx.fillStyle = 'rgba(255,255,255,.45)';
+      ctx.font = '8px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(hzToNote(p.f0), x, yPos - 6);
+    }
+  });
+
+  // 범례: 포르타멘토(파란점) 추가
+  // Stats — 키 기반
+  const totalVoiced = track.filter(p=>p.voiced).length;
+  const centData2 = voiced.map((p, i) => {
+    const midi = 12*Math.log2(p.f0/440)+69;
+    const mf = ((midi % 12)+12)%12;
+    let minD = 50;
+    vizScale.forEach(pc => {
+      const d = Math.abs((((mf-pc+6+12)%12)-6)*100);
+      if (d<minD) minD=d;
+    });
+    const prevF = prevF0Map.get(p.t) || 0;
+    const vel = prevF > 0 ? Math.abs((midi - (12*Math.log2(prevF/440)+69))*100) : 0;
+    return { dist: minD, glide: vel > 100 };
+  });
+  const nonGlide2 = centData2.filter(c=>!c.glide);
+  const stableFrames   = nonGlide2.filter(c => c.dist < 20).length;
+  const cautionFrames  = nonGlide2.filter(c => c.dist >= 20 && c.dist < 35).length;
+  const deviatedFrames = nonGlide2.filter(c => c.dist >= 35).length;
+  const glideFrames    = centData2.filter(c => c.glide).length;
+  const avgCent = centData2.length > 0 ? (centData2.reduce((a,b)=>a+b.dist,0)/centData2.length).toFixed(1) : 0;
+  const stableP   = totalVoiced > 0 ? Math.round(stableFrames/totalVoiced*100) : 0;
+  const cautionP  = totalVoiced > 0 ? Math.round(cautionFrames/totalVoiced*100) : 0;
+  const deviateP  = totalVoiced > 0 ? Math.round(deviatedFrames/totalVoiced*100) : 0;
+  const glideP    = totalVoiced > 0 ? Math.round(glideFrames/totalVoiced*100) : 0;
+  const KEY_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const keyLabel = KEY_NAMES[vizKey] + (vizMinor?' minor':' major');
+  const ptInfoEl = document.getElementById('ptInfo');
+  if(ptInfoEl) ptInfoEl.textContent =
+    `🔑 ${keyLabel}  ·  🟢 안정(±20¢) ${stableP}%  🟡 주의(±35¢) ${cautionP}%  🔴 이탈 ${deviateP}%  🔵 글라이드 ${glideP}%  ·  평균편차 ${avgCent}¢  ·  주요음 ${hzToNote(medPitch)}`;
+}
+
+function renderHarmonic(metrics) {
+  const prof = metrics.harmonicProfile || [];
+  const rich = metrics.harmonicRichness || 0;
+  const f0 = metrics.medF0 || 0;
+
+  document.getElementById('hRichness').textContent = rich + '점';
+  document.getElementById('hRichness').style.color = rich>=55?'var(--green)':rich>=35?'var(--yellow)':'var(--red)';
+  document.getElementById('hF0').textContent = f0 > 0 ? hzToNote(f0) + ` (${f0}Hz)` : '—';
+  document.getElementById('hH2').textContent = prof[1] ? prof[1].toFixed(0) + '%' : '—';
+
+  const note = rich >= 55 ? '배음이 풍부합니다. 울림 있고 입체적인 음색입니다.'
+    : rich >= 35 ? '배음이 보통 수준입니다. 공명 연습으로 향상 가능합니다.'
+    : rich >= 15 ? '투명하고 직선적인 음색입니다. (팔세토·두성 스타일)'
+    : '배음 분석 불가 (F0 범위 외 또는 음성 없음)';
+  document.getElementById('harmonicNote').textContent = note;
+
+  const canvas = document.getElementById('harmonicC');
+  drawHarmonicChart(canvas, prof);
+}
+
+function drawHarmonicChart(canvas, prof) {
+  setupCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+  if (!prof || prof.length === 0) {
+    ctx.fillStyle='var(--muted)'; ctx.font='12px Noto Sans KR'; ctx.textAlign='center';
+    ctx.fillText('배음 데이터 없음', W/2, H/2+4); return;
+  }
+  const labels = ['기음(F0)','2배음','3배음','4배음','5배음','6배음','7배음','8배음'];
+  const colors = ['#5b7fff','#3ddc84','#ffc94d','#b57bff','#3dd9d9','#ff8c42','#f472b6','#ff4f6e'];
+  const maxVal = Math.max(...prof, 1);
+  const n = Math.min(prof.length, 8);
+  const barW = (W - 40) / n;
+  const padL = 20;
+
+  // 격자선
+  ctx.strokeStyle='rgba(255,255,255,.05)'; ctx.lineWidth=1;
+  [25,50,75,100].forEach(pct => {
+    const y = H - 24 - (pct/100)*(H-34);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-10,y); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.2)'; ctx.font='8px monospace'; ctx.textAlign='right';
+    ctx.fillText(pct+'%', padL-3, y+3);
+  });
+
+  // 막대
+  for (let i=0; i<n; i++) {
+    const val = Math.min(prof[i], maxVal);
+    const barH = (val/maxVal) * (H-34);
+    const x = padL + i*barW + barW*0.15;
+    const bw = barW*0.7;
+    const y = H - 24 - barH;
+
+    // 그라디언트 막대
+    const g = ctx.createLinearGradient(0,y,0,H-24);
+    g.addColorStop(0, colors[i]); g.addColorStop(1, colors[i]+'44');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, bw, barH);
+
+    // 수치 (전체 에너지 대비 %)
+    ctx.fillStyle = colors[i]; ctx.font='bold 9px monospace'; ctx.textAlign='center';
+    ctx.fillText(Math.round(val)+'%', x+bw/2, Math.max(y-3, 10));
+
+    // 라벨
+    ctx.fillStyle='rgba(255,255,255,.4)'; ctx.font='8px Noto Sans KR';
+    ctx.fillText(labels[i]||`${i+1}H`, x+bw/2, H-8);
+  }
+}
+
+// ── 그래프 확대 모달 ──
+function initGraphModal() {
+  // 모달 DOM 생성
+  const overlay = document.createElement('div');
+  overlay.id = 'graphModal';
+  overlay.style.cssText = `
+    display:none;position:fixed;inset:0;z-index:9999;
+    background:rgba(7,10,16,.92);backdrop-filter:blur(8px);
+    align-items:center;justify-content:center;cursor:zoom-out;
+  `;
+  overlay.innerHTML = `
+    <div style="position:relative;width:92vw;max-width:1100px;background:var(--card);border:1px solid var(--border2);padding:22px 22px 16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div id="modalTitle" style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;color:var(--c1);"></div>
+        <button onclick="closeGraphModal()" style="background:transparent;border:1px solid var(--border2);color:var(--muted);padding:5px 13px;cursor:pointer;font-size:11px;letter-spacing:2px;">✕ 닫기</button>
+      </div>
+      <canvas id="modalCanvas" style="width:100%;display:block;border:1px solid var(--border);"></canvas>
+      <div id="modalInfo" style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center;"></div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e => { if(e.target===overlay) closeGraphModal(); });
+}
+
+function openGraphModal(title, drawFn, infoText='') {
+  const overlay = document.getElementById('graphModal');
+  overlay.style.display = 'flex';
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalInfo').textContent = infoText;
+  // 모달 캔버스 크기 설정 후 그리기
+  const canvas = document.getElementById('modalCanvas');
+  canvas.style.height = '420px';
+  requestAnimationFrame(() => { drawFn(canvas); });
+}
+
+function closeGraphModal() {
+  document.getElementById('graphModal').style.display = 'none';
+}
+
+// ESC 키로 닫기
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeGraphModal(); });
+
+// ── 캔버스 클릭 이벤트 등록 ──
+function attachCanvasClicks(audioBuf, track, metrics, vib) {
+  const clickable = [
+    {
+      id:'wfC', title:'파형 (Waveform)',
+      draw: (c) => { const saved=c.style.height; c.style.height='420px'; requestAnimationFrame(()=>drawWaveformOnCanvas(c,audioBuf)); },
+      info: '오디오 파형 — 음량과 시간 흐름을 보여줍니다.'
+    },
+    {
+      id:'ptC', title:'음정 타임라인',
+      draw: (c) => { requestAnimationFrame(()=>drawPitchTimelineOnCanvas(c,track,metrics)); },
+      info: document.getElementById('ptInfo')?.textContent || ''
+    },
+    {
+      id:'vibC', title:'비브라토 파형',
+      draw: (c) => { requestAnimationFrame(()=>drawVibratoWave(vib, c)); },
+      info: vib.detected ? `비브라토 ${vib.rate}Hz · 깊이 ${vib.depth}반음` : '비브라토 미감지'
+    },
+    {
+      id:'harmonicC', title:'배음 구조 분석',
+      draw: (c) => { requestAnimationFrame(()=>drawHarmonicChart(c, metrics.harmonicProfile||[])); },
+      info: `배음 풍부도 ${metrics.harmonicRichness}점 · 기음 ${metrics.medF0}Hz`
+    },
+  ];
+
+  clickable.forEach(({id, title, draw, info}) => {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    canvas.style.cursor = 'zoom-in';
+    canvas.title = '클릭하면 크게 볼 수 있어요';
+    canvas.onclick = () => openGraphModal(title, draw, info);
+  });
+}
+
+
+function drawVibratoWave(vib, targetCanvas) {
+  const canvas = targetCanvas || document.getElementById('vibC');
+  setupCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  ctx.clearRect(0,0,W,H);
+
+  if (!vib.detected || !vib.residual || vib.residual.length < 4) {
+    ctx.fillStyle = 'var(--muted)';
+    ctx.font = '12px Noto Sans KR';
+    ctx.textAlign = 'center';
+    ctx.fillText('비브라토가 감지되지 않았습니다', W/2, H/2+4);
+    return;
+  }
+
+  const res = vib.residual;
+  const maxAbs = Math.max(...res.map(Math.abs), 0.001);
+  const mid = H/2;
+
+  ctx.strokeStyle = 'var(--purple)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  res.forEach((v, i) => {
+    const x = (i / (res.length-1)) * W;
+    const y = mid - (v / maxAbs) * (H/2 - 6);
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // Ideal vibrato sine wave overlay
+  ctx.strokeStyle = 'rgba(255,201,77,.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const fps = 20;
+  for (let i=0; i<res.length; i++) {
+    const x = (i/(res.length-1))*W;
+    const y = mid - Math.sin(2*Math.PI*vib.rate/fps*i) * maxAbs * 0.6 / maxAbs * (H/2-6);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+
+function setupCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width  = canvas.offsetWidth  * dpr;
+  canvas.height = canvas.offsetHeight * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+}
+
+// ══════════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════════
+function std(a)    { const m=a.reduce((x,y)=>x+y,0)/a.length; return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length); }
+function cv(a)     { const m=a.reduce((x,y)=>x+y,0)/a.length; return m>0?std(a)/m:0; }
+function median(a) { const s=[...a].sort((x,y)=>x-y); const m=Math.floor(s.length/2); return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+function bndE(m,s,e) { let v=0; for(let i=s;i<=e;i++) v+=m[i]*m[i]; return v; }
+function linRegSlope(y) {
+  const n=y.length; if(n<2)return 0;
+  const mx=n/2, my=y.reduce((a,b)=>a+b,0)/n;
+  let num=0,den=0;
+  y.forEach((v,i)=>{num+=(i-mx)*(v-my);den+=(i-mx)**2;});
+  return den>0?num/den:0;
+}
+
+function resetAll() {
+  document.getElementById('res').classList.remove('on');
+  document.querySelector('.tabs').style.display = 'flex';
+  document.getElementById('tab-upload').style.display = 'block';
+  document.getElementById('tab-upload').classList.add('on');
+  document.getElementById('tab-artists').classList.remove('on');
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',i===0));
+  for(let i=1;i<=8;i++) document.getElementById('ls'+i)?.classList.remove('on');
+  selFile = null; selArtists = [];
+  document.getElementById('fileRow').classList.remove('on');
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('fi').value = '';
+  document.querySelectorAll('.ac.sel').forEach(c=>c.classList.remove('sel'));
+}
+
+init();
+</script>
+</body>
+</html>
